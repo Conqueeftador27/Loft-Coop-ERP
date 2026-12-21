@@ -13,6 +13,7 @@ import { StorePos } from './apps/store/StorePos'
 import { ApprovalQueue, LoanDetail } from './pages/LoanDetail'
 import { MemberProfile } from './pages/MemberProfile'
 import { MemberTransactions } from './pages/MemberTransactions'
+import { MembershipApplications } from './pages/MembershipApplications'
 import { LoanApplications } from './pages/LoanApplications'
 import { AccountingJournal } from './pages/AccountingJournal'
 import { IntegrationMonitor } from './pages/IntegrationMonitor'
@@ -61,6 +62,7 @@ export default function App() {
 
                 {/* Custom ERP experiences */}
                 <Route path="/membership/members/:id" element={<MemberProfile />} />
+                <Route path="/membership/applications" element={<MembershipApplications />} />
                 <Route path="/membership/transactions" element={<MemberTransactions />} />
                 <Route path="/loans/applications/:id" element={<LoanDetail />} />
                 <Route path="/loans/applications" element={<LoanApplications />} />

@@ -25,10 +25,11 @@ function RegistrationWizard() {
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
           <CheckCircle2 size={28} />
         </div>
-        <h2 className="mt-3 text-[16px] font-semibold text-slate-900">Member registered (demo)</h2>
+        <h2 className="mt-3 text-[16px] font-semibold text-slate-900">Membership application submitted</h2>
         <p className="mx-auto mt-1.5 max-w-md text-[12.5px] leading-relaxed text-slate-500">
-          <span className="font-medium text-slate-700">{created?.name}</span> was registered with member number
-          <span className="mx-1 font-mono font-medium text-slate-700">{created?.memberNo}</span>. The record is now available to Share Capital, Savings, Loans, Collections, the Store, the Member Portal, Accounting and Reports.
+          <span className="font-medium text-slate-700">{created?.name}</span> was assigned member number
+          <span className="mx-1 font-mono font-medium text-slate-700">{created?.memberNo}</span>. The application is now in
+          <span className="mx-1 font-medium text-slate-700">Membership Applications</span> for review – approving it activates the member across Share Capital, Savings, Loans, the Store, the Member Portal and Accounting.
         </p>
         <div className="mx-auto mt-4 grid max-w-md grid-cols-3 gap-2 rounded-xl border border-slate-200 p-3 text-left text-[10.5px]">
           <div><p className="text-[8.5px] uppercase tracking-wide text-slate-400">Share capital</p><p className="num font-semibold text-slate-700">{form.share ? `₱${Number(form.share).toLocaleString()}` : '—'}</p></div>
@@ -148,6 +149,7 @@ function RegistrationWizard() {
                     occupation: form.occupation,
                     initialShare: Number(form.share) || 0,
                     initialSavings: Number(form.savings) || 0,
+                    status: 'Pending',
                   },
                 })
                 setDone(true)

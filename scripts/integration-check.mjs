@@ -153,9 +153,20 @@ try {
   let f = store.demoReducer(e, { type: 'POST_PAYROLL', period: 'TEST', gross: 120000, net: 92000, deductions: 28000 })
   assert(f.journal[0].sourceRef === 'PAY-TEST' && balanced(f.journal[0]), 'payroll posts a balanced journal entry')
 
-  const finalTotals = store.journalTotals(f.journal)
-  assert(finalTotals.balanced, `all ${f.journal.length} journal entries in the environment are balanced`)
-  assert(new Set(f.journal.map((j) => j.sourceRef)).size === f.journal.length, 'journal source references are unique (no duplicate postings)')
+  // --- Member registration → application approval ---
+  let g = store.demoReducer(f, { type: 'ADD_MEMBER', member: { name: 'Test Applicant', phone: '0917-000-0001', email: 'test@loftcoop.demo', branch: 'Main Office', category: 'Regular', initialShare: 10000, initialSavings: 2500 } })
+  const newMember = g.members[0]
+  assert(!f.members.some((m) => m.memberNo === newMember.memberNo), 'registration assigns a unique member number')
+  assert(g.shares.some((sh) => sh.member === newMember.name) && g.savings.some((a) => a.member === newMember.name), 'registration provisions share and savings accounts')
+  assert(g.journal[0].sourceRef.startsWith(`MBR-${newMember.memberNo}`), 'registration posts accounting entries')
+  g = store.demoReducer(g, { type: 'UPDATE_MEMBER_STATUS', memberId: newMember.id, status: 'Active', approver: 'GM' })
+  assert(g.members.find((m) => m.id === newMember.id).status === 'Active', 'application approval activates the member')
+  assert(g.auditLog[0].reference === newMember.memberNo, 'membership status change is written to the audit trail')
+  assert(g.syncLogs[0].source === 'ERP', 'membership status change emits an integration event')
+
+  const finalTotals = store.journalTotals(g.journal)
+  assert(finalTotals.balanced, `all ${g.journal.length} journal entries in the environment are balanced`)
+  assert(new Set(g.journal.map((j) => j.sourceRef)).size === g.journal.length, 'journal source references are unique (no duplicate postings)')
 
   console.log(checks.map((c) => `PASS  ${c}`).join('\n'))
   if (failures.length) {

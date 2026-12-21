@@ -63,7 +63,7 @@ npm run check:filters      # report filter engine (factors, dimensions, balanced
 npm run check:integration  # cross-application workflows and the accounting engine
 ```
 
-Expected: **180/180 screens rendered**, **19/19 filter checks**, **44/44 integration checks**.
+Expected: **180/180 screens rendered**, **19/19 filter checks**, **50/50 integration checks**.
 
 ---
 

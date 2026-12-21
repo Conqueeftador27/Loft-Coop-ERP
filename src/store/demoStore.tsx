@@ -136,6 +136,7 @@ export type DemoAction =
   | { type: 'MEMBER_REQUEST'; request: MemberRequest }
   | { type: 'SUPPORT_TICKET'; ticket: SupportTicket }
   | { type: 'ADD_MEMBER'; member: { name: string; phone: string; email: string; branch: string; category: string; address?: string; occupation?: string; initialShare?: number; initialSavings?: number; status?: string } }
+  | { type: 'UPDATE_MEMBER_STATUS'; memberId: string; status: string; approver: string; remarks?: string }
   | { type: 'SHARE_CONTRIBUTION'; memberId: string; amount: number; method: string; ref: string }
   | { type: 'SAVINGS_WITHDRAWAL'; memberId: string; accountId: string; amount: number; approvedBy: string; ref: string }
   | { type: 'APPROVE_LOAN'; loanId: string; decision: 'Approved' | 'Rejected'; approver: string; remarks?: string }
@@ -568,6 +569,30 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       if (share > 0) s = postJournal(s, { source: 'Membership', sourceRef: `MBR-${memberNo}-SC`, description: `Initial share capital – ${member.name}`, lines: [dr(GL.cash, share), cr(GL.shareCapital, share)] })
       if (savings > 0) s = postJournal(s, { source: 'Membership', sourceRef: `MBR-${memberNo}-SD`, description: `Initial savings – ${member.name}`, lines: [dr(GL.cash, savings), cr(GL.savingsPayable, savings)] })
       s = writeAudit(s, { user: 'Membership Officer', module: 'Membership', reference: memberNo, previous: 'No member record', next: `${member.name} · ${member.category}`, status: 'Approved' })
+      return s
+    }
+
+    case 'UPDATE_MEMBER_STATUS': {
+      const member = state.members.find((m) => m.id === action.memberId)
+      if (!member || member.status === action.status) return state
+      let s: DemoState = { ...state, members: state.members.map((m) => (m.id === member.id ? { ...m, status: action.status } : m)) }
+      s = addSync(s, { source: 'ERP', target: 'Membership → All modules', event: `Member ${member.memberNo} status → ${action.status}`, records: 1 })
+      s = writeAudit(s, { user: action.approver, module: 'Membership', reference: member.memberNo, previous: member.status, next: action.status, status: action.status })
+      s = {
+        ...s,
+        notifications: [
+          {
+            id: `NTF-MBR-${member.memberNo}-${action.status}`,
+            memberId: member.id,
+            title: action.status === 'Active' ? 'Membership approved' : action.status === 'Rejected' ? 'Membership application declined' : 'Membership status updated',
+            body: `Your membership status is now ${action.status}.${action.remarks ? ` Remarks: ${action.remarks}` : ''}`,
+            date: DEMO_NOW.slice(0, 10),
+            read: false,
+            type: 'Announcement',
+          },
+          ...s.notifications,
+        ],
+      }
       return s
     }
 
