@@ -4,15 +4,20 @@ import type { PageConfig } from '../components/ModulePage'
 import { PageHeader } from '../components/ModulePage'
 import { Badge, Button, Field, Tabs, useToast } from '../components/ui'
 import { COOP, MEMBERS } from '../data/demo'
+import { useDemo } from '../store/demoStore'
 import { branchFilter, col, kpi, memberRows, page, statusFilter, table } from './helpers'
 
 /* --------------------------- Register New Member --------------------------- */
 
 function RegistrationWizard() {
   const toast = useToast()
+  const { state, dispatch } = useDemo()
   const [step, setStep] = useState(0)
   const [done, setDone] = useState(false)
+  const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', email: '', address: '', occupation: '', branch: 'Main Office', category: 'Regular Member', share: '10000', savings: '2500' })
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
   const steps = ['Personal information', 'Membership details', 'Review & submit']
+  const created = state.members[0]
 
   if (done) {
     return (
@@ -20,13 +25,19 @@ function RegistrationWizard() {
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
           <CheckCircle2 size={28} />
         </div>
-        <h2 className="mt-3 text-[16px] font-semibold text-slate-900">Application submitted (demo)</h2>
+        <h2 className="mt-3 text-[16px] font-semibold text-slate-900">Member registered (demo)</h2>
         <p className="mx-auto mt-1.5 max-w-md text-[12.5px] leading-relaxed text-slate-500">
-          Membership application <span className="font-mono font-medium text-slate-700">MA-2026-0042</span> was created for review. In the demo no data is saved to a server.
+          <span className="font-medium text-slate-700">{created?.name}</span> was registered with member number
+          <span className="mx-1 font-mono font-medium text-slate-700">{created?.memberNo}</span>. The record is now available to Share Capital, Savings, Loans, Collections, the Store, the Member Portal, Accounting and Reports.
         </p>
+        <div className="mx-auto mt-4 grid max-w-md grid-cols-3 gap-2 rounded-xl border border-slate-200 p-3 text-left text-[10.5px]">
+          <div><p className="text-[8.5px] uppercase tracking-wide text-slate-400">Share capital</p><p className="num font-semibold text-slate-700">{form.share ? `₱${Number(form.share).toLocaleString()}` : '—'}</p></div>
+          <div><p className="text-[8.5px] uppercase tracking-wide text-slate-400">Savings</p><p className="num font-semibold text-slate-700">{form.savings ? `₱${Number(form.savings).toLocaleString()}` : '—'}</p></div>
+          <div><p className="text-[8.5px] uppercase tracking-wide text-slate-400">Branch</p><p className="font-semibold text-slate-700">{form.branch}</p></div>
+        </div>
         <div className="mt-5 flex justify-center gap-2">
           <Button onClick={() => { setDone(false); setStep(0) }}>Register another</Button>
-          <Button variant="primary" onClick={() => toast({ tone: 'success', title: 'Application forwarded', message: 'Sent to the Membership Committee for review (demo).' })}>Notify committee</Button>
+          <Button variant="primary" onClick={() => toast({ tone: 'success', title: 'Member activated', message: 'Portal access and accounts were provisioned (demo).' })}>Notify committee</Button>
         </div>
       </div>
     )
@@ -48,15 +59,15 @@ function RegistrationWizard() {
       <div className="p-5">
         {step === 0 && (
           <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
-            <Field label="First name" required><input className="field-input" placeholder="e.g. Juan" /></Field>
-            <Field label="Last name" required><input className="field-input" placeholder="e.g. Dela Cruz" /></Field>
+            <Field label="First name" required><input className="field-input" placeholder="e.g. Juan" value={form.firstName} onChange={(e) => set({ firstName: e.target.value })} /></Field>
+            <Field label="Last name" required><input className="field-input" placeholder="e.g. Dela Cruz" value={form.lastName} onChange={(e) => set({ lastName: e.target.value })} /></Field>
             <Field label="Middle name"><input className="field-input" placeholder="e.g. Santos" /></Field>
             <Field label="Date of birth" required><input type="date" className="field-input" /></Field>
-            <Field label="Mobile number" required><input className="field-input" placeholder="09XX-XXX-XXXX" /></Field>
-            <Field label="Email address"><input type="email" className="field-input" placeholder="name@email.com" /></Field>
-            <Field label="Complete address"><input className="field-input" placeholder="House no., street, barangay, city" /></Field>
+            <Field label="Mobile number" required><input className="field-input" placeholder="09XX-XXX-XXXX" value={form.phone} onChange={(e) => set({ phone: e.target.value })} /></Field>
+            <Field label="Email address"><input type="email" className="field-input" placeholder="name@email.com" value={form.email} onChange={(e) => set({ email: e.target.value })} /></Field>
+            <Field label="Complete address"><input className="field-input" placeholder="House no., street, barangay, city" value={form.address} onChange={(e) => set({ address: e.target.value })} /></Field>
             <Field label="TIN"><input className="field-input" placeholder="000-000-000-000" /></Field>
-            <Field label="Occupation"><input className="field-input" placeholder="e.g. Teacher" /></Field>
+            <Field label="Occupation"><input className="field-input" placeholder="e.g. Teacher" value={form.occupation} onChange={(e) => set({ occupation: e.target.value })} /></Field>
             <Field label="Civil status">
               <select className="field-input"><option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option></select>
             </Field>
@@ -65,13 +76,13 @@ function RegistrationWizard() {
         {step === 1 && (
           <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
             <Field label="Branch" required>
-              <select className="field-input"><option>Main Office – San Fernando City</option><option>Branch 2 – Bauang</option><option>Branch 3 – Agoo</option></select>
+              <select className="field-input" value={form.branch} onChange={(e) => set({ branch: e.target.value })}><option>Main Office</option><option>Branch 2 – Bauang</option><option>Branch 3 – Agoo</option></select>
             </Field>
             <Field label="Membership type" required>
-              <select className="field-input"><option>Regular Member</option><option>Associate Member</option><option>Institutional Member</option></select>
+              <select className="field-input" value={form.category} onChange={(e) => set({ category: e.target.value })}><option>Regular Member</option><option>Associate Member</option><option>Institutional Member</option></select>
             </Field>
-            <Field label="Initial share subscription (₱)"><input className="field-input" defaultValue="10000" /></Field>
-            <Field label="Initial savings deposit (₱)"><input className="field-input" defaultValue="2500" /></Field>
+            <Field label="Initial share subscription (₱)"><input className="field-input" value={form.share} onChange={(e) => set({ share: e.target.value })} /></Field>
+            <Field label="Initial savings deposit (₱)"><input className="field-input" value={form.savings} onChange={(e) => set({ savings: e.target.value })} /></Field>
             <Field label="Membership fee (₱)"><input className="field-input" defaultValue="500" /></Field>
             <Field label="Beneficiary"><input className="field-input" placeholder="Full name" /></Field>
             <Field label="Beneficiary relationship"><input className="field-input" placeholder="e.g. Spouse" /></Field>
@@ -95,11 +106,11 @@ function RegistrationWizard() {
             <div className="rounded-lg border border-slate-200">
               <p className="border-b border-slate-100 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Application summary</p>
               <div className="grid gap-x-6 gap-y-1.5 p-3 text-[12px] sm:grid-cols-2">
-                <p className="flex justify-between"><span className="text-slate-500">Applicant</span><span className="font-medium">Juan S. Dela Cruz</span></p>
-                <p className="flex justify-between"><span className="text-slate-500">Branch</span><span className="font-medium">Main Office</span></p>
-                <p className="flex justify-between"><span className="text-slate-500">Membership type</span><span className="font-medium">Regular</span></p>
-                <p className="flex justify-between"><span className="text-slate-500">Share subscription</span><span className="num font-medium">₱10,000.00</span></p>
-                <p className="flex justify-between"><span className="text-slate-500">Initial deposit</span><span className="num font-medium">₱2,500.00</span></p>
+                <p className="flex justify-between"><span className="text-slate-500">Applicant</span><span className="font-medium">{form.firstName || 'Juan'} {form.lastName || 'Dela Cruz'}</span></p>
+                <p className="flex justify-between"><span className="text-slate-500">Branch</span><span className="font-medium">{form.branch}</span></p>
+                <p className="flex justify-between"><span className="text-slate-500">Membership type</span><span className="font-medium">{form.category}</span></p>
+                <p className="flex justify-between"><span className="text-slate-500">Share subscription</span><span className="num font-medium">₱{Number(form.share || 0).toLocaleString()}.00</span></p>
+                <p className="flex justify-between"><span className="text-slate-500">Initial deposit</span><span className="num font-medium">₱{Number(form.savings || 0).toLocaleString()}.00</span></p>
                 <p className="flex justify-between"><span className="text-slate-500">Membership fee</span><span className="num font-medium">₱500.00</span></p>
               </div>
             </div>
@@ -120,7 +131,31 @@ function RegistrationWizard() {
           {step < 2 ? (
             <Button variant="primary" onClick={() => setStep((s) => s + 1)}>Continue</Button>
           ) : (
-            <Button variant="primary" icon={<UserPlus size={13} />} onClick={() => setDone(true)}>Submit application</Button>
+            <Button
+              variant="primary"
+              icon={<UserPlus size={13} />}
+              onClick={() => {
+                const name = `${form.firstName.trim() || 'Juan'} ${form.lastName.trim() || 'Dela Cruz'}`
+                dispatch({
+                  type: 'ADD_MEMBER',
+                  member: {
+                    name,
+                    phone: form.phone || '0917-000-0000',
+                    email: form.email || 'member@loftcoop.demo',
+                    branch: form.branch,
+                    category: form.category === 'Associate Member' ? 'Associate' : 'Regular',
+                    address: form.address,
+                    occupation: form.occupation,
+                    initialShare: Number(form.share) || 0,
+                    initialSavings: Number(form.savings) || 0,
+                  },
+                })
+                setDone(true)
+                toast({ tone: 'success', title: 'Member registered', message: 'Number assigned and accounts provisioned across modules (demo).' })
+              }}
+            >
+              Submit application
+            </Button>
           )}
         </div>
       </div>

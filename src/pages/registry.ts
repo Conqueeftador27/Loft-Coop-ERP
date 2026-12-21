@@ -20,7 +20,7 @@ export const MODULE_PAGES: PageConfig[] = [
   ...SAVINGS_PAGES,
   ...LOAN_PAGES.filter((p) => p.path !== '/loans/applications'),
   ...COLLECTIONS_PAGES,
-  ...ACCOUNTING_PAGES,
+  ...ACCOUNTING_PAGES.filter((p) => p.path !== '/accounting/journal'),
   ...PROCUREMENT_PAGES,
   ...INVENTORY_PAGES,
   ...POS_PAGES,

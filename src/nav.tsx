@@ -272,6 +272,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'User Accounts', path: '/admin/users' },
       { label: 'Roles & Permissions', path: '/admin/roles' },
       { label: 'Connected Applications', path: '/admin/connected-apps' },
+      { label: 'Integration Monitor', path: '/admin/integration-monitor' },
       { label: 'Branch Management', path: '/admin/branches' },
       { label: 'Department Management', path: '/admin/departments' },
       { label: 'Approval Workflows', path: '/admin/workflows' },
@@ -279,7 +280,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Notification Settings', path: '/admin/notifications' },
       { label: 'Audit Logs', path: '/admin/audit' },
       { label: 'Backup & Restore', path: '/admin/backup' },
-      { label: 'Demo Configuration', path: '/admin/demo' },
+      { label: 'Demo Environment', path: '/admin/demo' },
     ],
   },
 ]

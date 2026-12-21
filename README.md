@@ -58,12 +58,12 @@ the same deployment at `/member-portal` and `/consumer-store`.
 
 ```powershell
 npm run check:routes       # every sidebar item resolves to a screen; no duplicate paths
-npm run check:render       # SSR-renders all 178 screens and reports runtime errors
+npm run check:render       # SSR-renders all 180 screens and reports runtime errors
 npm run check:filters      # report filter engine (factors, dimensions, balanced totals)
-npm run check:integration  # cross-application workflows on the shared demo store
+npm run check:integration  # cross-application workflows and the accounting engine
 ```
 
-Expected: **179/179 screens rendered**, **19/19 filter checks**, **23/23 integration checks**.
+Expected: **180/180 screens rendered**, **19/19 filter checks**, **44/44 integration checks**.
 
 ---
 
@@ -121,7 +121,7 @@ Member-credit sales require supervisor authorization: demo PIN `2468`.
 ## 5. What is included
 
 ### A. LOFT COOP ERP (administration)
-143 navigable sidebar screens across 15 module groups:
+144 navigable sidebar screens across 15 module groups:
 Dashboards · Membership · Share Capital · Savings & Deposits · Loan Management · Collections ·
 Accounting & Finance · Procurement · Inventory & Warehouse · Human Resources · Fixed Assets ·
 Governance & Compliance · Reports & Analytics · System Administration · **Connected Applications**.
@@ -166,6 +166,18 @@ product catalogs. `src/store/demoStore.tsx` implements this as a reducer-backed 
   reads the same ledger.
 - **ERP → Loans → Loan Applications** is live too: applications submitted from the Member Portal appear
   in the list with a **Source** column, and open in the same loan detail, amortization and approval views.
+
+### Central accounting engine
+`src/store/demoStore.tsx` includes a double-entry accounting engine:
+- Configurable chart-of-accounts mapping (`GL`) for cash, receivables, inventory, payables, share capital, revenue, COGS, payroll and depreciation.
+- Every financial event (share contribution, savings deposit/withdrawal, loan disbursement, loan payment, POS sale/void, procurement receiving, payroll, depreciation) posts a **validated, balanced** journal entry.
+- Entries are **idempotent by source reference** – retrying an event never duplicates accounting.
+- Each entry links back to its source transaction, and is visible in **Accounting → General Journal & Ledger** (journal, general ledger and live trial balance tabs), **System Administration → Integration Monitor** and **Demo Environment**.
+- A centralized **audit trail** records user, timestamp, module, reference, previous value, new value and status.
+
+### Demo control and monitoring
+- **Demo Environment** (`/admin/demo`): demo-mode indicator, generate sample member/transactions, clear transactions, reset database, restore defaults, and live views of demo activity, integration events, failed transactions and synchronization status – with confirmations.
+- **Cross-Module Integration Monitor** (`/admin/integration-monitor`): connected modules, processed/successful/pending/failed events, last sync, module pipelines, inspectable event log with retry, audit trail and module map.
 
 Logical data domains include `core_users`, `members`, `membership_records`, `share_capital`,
 `savings_accounts`, `loan_accounts`, `loan_applications`, `payments`, `products`, `product_categories`,

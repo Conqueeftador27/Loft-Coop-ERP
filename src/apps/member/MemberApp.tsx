@@ -621,9 +621,10 @@ export function MemberMembership() {
 /* ------------------------------ share capital ----------------------------- */
 
 export function MemberShareCapital() {
-  const { state } = useDemo()
+  const { state, dispatch } = useDemo()
   const toast = useToast()
   const member = memberById(state, state.memberSessionId)!
+  const [contrib, setContrib] = useState('5000')
   const share = shareFor(state, member)
   const paid = shareTotal(state, member)
   const subscribed = share?.subscribed ?? Math.round(paid * 1.03)
@@ -664,9 +665,23 @@ export function MemberShareCapital() {
         </MCard>
         <div className="space-y-3">
           <MCard title="Make a contribution">
-            <Field label="Amount (₱)"><input className="field-input" defaultValue="5000" /></Field>
-            <Button variant="primary" className="mt-2 w-full" onClick={() => toast({ tone: 'info', title: 'Contribution (demo)', message: 'Contributions are posted at your branch or via salary deduction in this demo.' })}>Contribute</Button>
-            <p className="mt-1.5 text-center text-[8.5px] text-slate-400">Simulated action</p>
+            <Field label="Amount (₱)"><input className="field-input" value={contrib} onChange={(e) => setContrib(e.target.value)} /></Field>
+            <Button
+              variant="primary"
+              className="mt-2 w-full"
+              onClick={() => {
+                const amount = Number(contrib) || 0
+                if (amount <= 0) {
+                  toast({ tone: 'error', title: 'Invalid amount', message: 'Enter an amount greater than zero.' })
+                  return
+                }
+                dispatch({ type: 'SHARE_CONTRIBUTION', memberId: member.id, amount, method: 'Cash', ref: `SC-${member.memberNo}-${state.journal.length + 1}` })
+                toast({ tone: 'success', title: 'Contribution posted (demo)', message: 'Share capital updated; journal entry created in the ERP.' })
+              }}
+            >
+              Contribute
+            </Button>
+            <p className="mt-1.5 text-center text-[8.5px] text-slate-400">Posts to share capital + accounting (demo)</p>
           </MCard>
           <MCard title="How shares work">
             <ul className="space-y-1.5 text-[9.5px] leading-relaxed text-slate-500">

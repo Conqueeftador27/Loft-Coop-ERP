@@ -22,6 +22,8 @@ import { StoreAdmin, StoreCash, StoreDashboard, StoreInventory, StoreLayout, Sto
 import { StorePos } from '../src/apps/store/StorePos'
 import { ErpLogin } from '../src/apps/erp/ErpLogin'
 import { ConnectedApplications } from '../src/apps/erp/ConnectedApplications'
+import { AccountingJournal } from '../src/pages/AccountingJournal'
+import { IntegrationMonitor } from '../src/pages/IntegrationMonitor'
 
 const wrap = (path: string, element: React.ReactNode, initial?: Record<string, unknown>) => (
   <MemoryRouter initialEntries={[path]}>
@@ -77,6 +79,8 @@ export async function run() {
   test('RolesPermissions', wrap('/admin/roles', <RolesPermissions />))
   test('DemoConfiguration', wrap('/admin/demo', <DemoConfiguration />))
   test('ConnectedApplications', wrap('/admin/connected-apps', <ConnectedApplications />))
+  test('IntegrationMonitor', wrap('/admin/integration-monitor', <IntegrationMonitor />))
+  test('AccountingJournal (live engine)', wrap('/accounting/journal', <AccountingJournal />))
   test('ErpLogin', wrap('/erp', <ErpLogin />))
 
   // ---- Member Portal ----

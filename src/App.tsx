@@ -14,6 +14,8 @@ import { ApprovalQueue, LoanDetail } from './pages/LoanDetail'
 import { MemberProfile } from './pages/MemberProfile'
 import { MemberTransactions } from './pages/MemberTransactions'
 import { LoanApplications } from './pages/LoanApplications'
+import { AccountingJournal } from './pages/AccountingJournal'
+import { IntegrationMonitor } from './pages/IntegrationMonitor'
 import { RolesPermissions } from './pages/RolesPermissions'
 import { DemoConfiguration } from './pages/DemoConfiguration'
 import { PosTerminal } from './pages/PosTerminal'
@@ -67,6 +69,8 @@ export default function App() {
                 <Route path="/admin/roles" element={<RolesPermissions />} />
                 <Route path="/admin/demo" element={<DemoConfiguration />} />
                 <Route path="/admin/connected-apps" element={<ConnectedApplications />} />
+                <Route path="/admin/integration-monitor" element={<IntegrationMonitor />} />
+                <Route path="/accounting/journal" element={<AccountingJournal />} />
 
                 <Route path="*" element={<NotFound />} />
               </Route>

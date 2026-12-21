@@ -33,10 +33,9 @@ const addMonths = (iso: string, months: number) => {
 export function LoanDetail() {
   const { id } = useParams()
   const toast = useToast()
-  const { state } = useDemo()
+  const { state, dispatch } = useDemo()
   const loan = state.loans.find((l) => l.id === id) ?? state.loans[0]
   const member = state.members.find((m) => m.id === loan.memberId) ?? state.members[0]
-  const [approval, setApproval] = useState(loan.approval)
   const [decision, setDecision] = useState<'approve' | 'reject' | null>(null)
   const [payOpen, setPayOpen] = useState(false)
   const [paid, setPaid] = useState(false)
@@ -70,7 +69,7 @@ export function LoanDetail() {
     { label: 'Application submitted', done: true },
     { label: 'Credit investigation', done: true },
     { label: 'Evaluation', done: true },
-    { label: 'Approval', done: approval === 'Approved' },
+    { label: 'Approval', done: loan.approval === 'Approved' },
     { label: 'Disbursement', done: loan.disbursement === 'Disbursed' },
   ]
 
@@ -86,8 +85,9 @@ export function LoanDetail() {
           <ArrowLeft size={13} /> Back to Loan Applications
         </Link>
         <div className="flex flex-wrap gap-1.5">
-          {approval !== 'Approved' && <Button size="sm" variant="danger" icon={<ThumbsDown size={13} />} onClick={() => setDecision('reject')}>Reject</Button>}
-          {approval !== 'Approved' && <Button size="sm" variant="success" icon={<ThumbsUp size={13} />} onClick={() => setDecision('approve')}>Approve Loan</Button>}
+          {loan.approval !== 'Approved' && <Button size="sm" variant="danger" icon={<ThumbsDown size={13} />} onClick={() => setDecision('reject')}>Reject</Button>}
+          {loan.approval !== 'Approved' && <Button size="sm" variant="success" icon={<ThumbsUp size={13} />} onClick={() => setDecision('approve')}>Approve Loan</Button>}
+          {loan.approval === 'Approved' && !loan.released && <Button size="sm" variant="success" icon={<CheckCircle2 size={13} />} onClick={() => { dispatch({ type: 'DISBURSE_LOAN', loanId: loan.id }); toast({ tone: 'success', title: 'Loan disbursed (demo)', message: 'Journal entry posted and member notified.' }) }}>Disburse Loan</Button>}
           <Button size="sm" variant="primary" icon={<Wallet size={13} />} onClick={() => { setPaid(false); setPayOpen(true) }}>Process Payment</Button>
           <Button size="sm" icon={<Printer size={13} />} onClick={() => setPrintOpen(true)}>Print</Button>
         </div>
@@ -101,7 +101,7 @@ export function LoanDetail() {
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-[17px] font-semibold text-slate-900">{loan.product}</h1>
                 <Badge>{loan.status}</Badge>
-                <Badge tone={approval === 'Approved' ? 'positive' : approval === 'Rejected' ? 'danger' : 'warning'}>{approval}</Badge>
+                <Badge tone={loan.approval === 'Approved' ? 'positive' : loan.approval === 'Rejected' ? 'danger' : 'warning'}>{loan.approval}</Badge>
               </div>
               <p className="mt-0.5 font-mono text-[11px] text-slate-400">{loan.id} · Applied {shortDate(loan.applied)} {loan.released ? `· Released ${shortDate(loan.released)}` : '· Not yet released'}</p>
             </div>
@@ -203,7 +203,7 @@ export function LoanDetail() {
                     <div className="space-y-3">
                       <div className="rounded-lg border border-slate-200 p-4">
                         <h3 className="mb-2 text-[12px] font-semibold text-slate-800">Approval trail</h3>
-                        {[{ who: 'Loan Officer', name: 'Jocelyn R. Fernandez', when: '2025-12-01', state: 'Recommended' }, { who: 'Credit Committee', name: 'Lourdes T. Bacani, Juan P. Santos', when: '2025-12-03', state: approval === 'Approved' ? 'Approved' : 'Pending' }, { who: 'General Manager', name: 'Rebecca V. Tolentino', when: approval === 'Approved' ? '2025-12-04' : '—', state: approval === 'Approved' ? 'Approved' : 'Waiting' }].map((t) => (
+                        {[{ who: 'Loan Officer', name: 'Jocelyn R. Fernandez', when: '2025-12-01', state: 'Recommended' }, { who: 'Credit Committee', name: 'Lourdes T. Bacani, Juan P. Santos', when: '2025-12-03', state: loan.approval === 'Approved' ? 'Approved' : 'Pending' }, { who: 'General Manager', name: 'Rebecca V. Tolentino', when: loan.approval === 'Approved' ? '2025-12-04' : '—', state: loan.approval === 'Approved' ? 'Approved' : 'Waiting' }].map((t) => (
                           <div key={t.who} className="flex items-start gap-2 border-b border-slate-100 py-2 last:border-0">
                             <span className={`mt-0.5 h-2 w-2 rounded-full ${t.state === 'Approved' ? 'bg-emerald-500' : t.state === 'Recommended' ? 'bg-sky-500' : 'bg-amber-400'}`} />
                             <div className="flex-1">
@@ -357,8 +357,8 @@ export function LoanDetail() {
         open={decision !== null}
         onClose={() => setDecision(null)}
         onConfirm={() => {
-          setApproval(decision === 'approve' ? 'Approved' : 'Rejected')
-          toast({ tone: decision === 'approve' ? 'success' : 'warning', title: decision === 'approve' ? 'Loan approved (demo)' : 'Loan rejected (demo)', message: 'Decision recorded in this presentation session only.' })
+          dispatch({ type: 'APPROVE_LOAN', loanId: loan.id, decision: decision === 'approve' ? 'Approved' : 'Rejected', approver: 'Rebecca V. Tolentino' })
+          toast({ tone: decision === 'approve' ? 'success' : 'warning', title: decision === 'approve' ? 'Loan approved (demo)' : 'Loan rejected (demo)', message: 'Decision recorded in the shared demo records.' })
         }}
         title={decision === 'approve' ? 'Approve this loan?' : 'Reject this loan?'}
         tone={decision === 'approve' ? 'success' : 'danger'}
@@ -383,7 +383,7 @@ export function LoanDetail() {
         title={paid ? 'Payment receipt' : 'Process loan payment'}
         description={paid ? 'Demo receipt · no funds moved' : `${loan.id} · ${member.name}`}
         size="sm"
-        footer={paid ? <Button variant="primary" onClick={() => setPayOpen(false)}>Done</Button> : <><Button onClick={() => setPayOpen(false)}>Cancel</Button><Button variant="primary" onClick={() => { setPaid(true); toast({ tone: 'success', title: 'Payment posted (demo)', message: 'OR-448206 generated for this session.' }) }}>Post payment</Button></>}
+        footer={paid ? <Button variant="primary" onClick={() => setPayOpen(false)}>Done</Button> : <><Button onClick={() => setPayOpen(false)}>Cancel</Button><Button variant="primary" onClick={() => { dispatch({ type: 'PAY_LOAN', memberId: loan.memberId, loanId: loan.id, amount: Number(amount) || 0, orNo: `OR-${449300 + state.ledger.length}`, method: 'Cash' }); setPaid(true); toast({ tone: 'success', title: 'Payment posted (demo)', message: 'Journal entry created and member notified.' }) }}>Post payment</Button></>}
       >
         {!paid ? (
           <div className="space-y-3">

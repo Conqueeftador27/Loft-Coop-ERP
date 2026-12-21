@@ -62,11 +62,15 @@ try {
   const account = s.savings.find((a) => a.member === member.name)
   const balBefore = loanAccount.balance
   const savingsBefore = account.balance
-  s = store.demoReducer(s, { type: 'PAY_LOAN', memberId: member.id, loanId: loanAccount.id, amount: 1000, orNo: 'OR-TEST', method: 'Savings account', sourceAccountId: account.id })
-  assert(s.loans.find((l) => l.id === loanAccount.id).balance === balBefore - 1000, 'payment reduces the loan balance')
-  assert(s.savings.find((a) => a.id === account.id).balance === savingsBefore - 1000, 'savings-funded payment debits the savings account')
+  const payAmount = 5000
+  const expectedInterest = Math.min(payAmount, Math.round(((balBefore * loanAccount.rate) / 100 / 12) * 100) / 100)
+  const expectedPrincipal = Math.min(balBefore, Math.round((payAmount - expectedInterest) * 100) / 100)
+  s = store.demoReducer(s, { type: 'PAY_LOAN', memberId: member.id, loanId: loanAccount.id, amount: payAmount, orNo: 'OR-TEST', method: 'Savings account', sourceAccountId: account.id })
+  assert(s.loans.find((l) => l.id === loanAccount.id).balance === balBefore - expectedPrincipal, 'payment reduces the loan balance by the principal allocation')
+  assert(s.savings.find((a) => a.id === account.id).balance === savingsBefore - payAmount, 'savings-funded payment debits the savings account')
   assert(s.ledger[0].ref === 'OR-TEST', 'payment is written to the member ledger with its OR reference')
   assert(s.ledger[0].source === 'Member Portal', 'portal payment is tagged Member Portal for the ERP')
+  assert(s.journal[0].lines.some((l) => l.account === '4000' && l.credit > 0), 'payment recognizes interest income in the journal')
 
   // --- Portal savings deposit ---
   const depBefore = s.savings.find((a) => a.id === account.id).balance
@@ -85,6 +89,73 @@ try {
   // --- Persistence round-trip ---
   const restored = JSON.parse(JSON.stringify(s))
   assert(restored.posSales.length === s.posSales.length && restored.storeSession.name === s.storeSession.name, 'state survives a JSON persistence round-trip')
+
+  // ======================= Accounting engine =======================
+  const balanced = (je) => {
+    const debit = je.lines.reduce((t, l) => t + l.debit, 0)
+    const credit = je.lines.reduce((t, l) => t + l.credit, 0)
+    return Math.abs(debit - credit) < 0.01
+  }
+
+  let a = store.seedState()
+  const product2 = a.products[1]
+  const saleTotal = product2.price
+  const saleTax = Math.round((saleTotal - saleTotal / 1.12) * 100) / 100
+  const sale2 = {
+    id: 'PS-ACCT', receiptNo: 'POS-ACCT', datetime: store.DEMO_NOW, cashier: 'Tester',
+    lines: [{ code: product2.code, name: product2.name, qty: 1, price: product2.price, cost: product2.cost }],
+    subtotal: saleTotal, discount: 0, tax: saleTax, total: saleTotal,
+    payment: 'Cash', tendered: saleTotal, change: 0, status: 'Completed',
+  }
+  const journalBefore = a.journal.length
+  a = store.demoReducer(a, { type: 'POS_SALE', sale: sale2 })
+  const posJe = a.journal.find((j) => j.sourceRef === 'POS-ACCT')
+  assert(Boolean(posJe), 'POS sale creates a source-linked journal entry')
+  assert(posJe && balanced(posJe), 'POS journal entry is balanced (debit = credit)')
+  assert(a.journal.length === journalBefore + 1, 'one journal entry per POS sale')
+  a = store.demoReducer(a, { type: 'POS_SALE', sale: sale2 })
+  assert(a.journal.length === journalBefore + 1 && a.posSales.filter((x) => x.receiptNo === 'POS-ACCT').length === 1, 'replaying the same POS sale is ignored (no duplicate sale or journal)')
+
+  let b = store.demoReducer(store.seedState(), { type: 'SHARE_CONTRIBUTION', memberId: 'M-2016-0001', amount: 5000, method: 'Cash', ref: 'SC-TEST-1' })
+  const shareBefore = store.seedState().shares.find((x) => x.member === 'Maria Elena B. Dela Cruz').paidUp
+  assert(b.shares.find((x) => x.member === 'Maria Elena B. Dela Cruz').paidUp === shareBefore + 5000, 'share contribution increases paid-up capital')
+  assert(b.journal[0].sourceRef === 'SC-TEST-1', 'share contribution posts to the general journal')
+  b = store.demoReducer(b, { type: 'SHARE_CONTRIBUTION', memberId: 'M-2016-0001', amount: 5000, method: 'Cash', ref: 'SC-TEST-1' })
+  assert(b.shares.find((x) => x.member === 'Maria Elena B. Dela Cruz').paidUp === shareBefore + 5000, 'duplicate share contribution is ignored')
+
+  const savingsAccount = b.savings.find((x) => x.member === 'Maria Elena B. Dela Cruz')
+  const savingsBal = savingsAccount.balance
+  let c = store.demoReducer(b, { type: 'SAVINGS_WITHDRAWAL', memberId: 'M-2016-0001', accountId: savingsAccount.id, amount: 1000, approvedBy: 'Teller', ref: 'WD-TEST-1' })
+  assert(c.savings.find((x) => x.id === savingsAccount.id).balance === savingsBal - 1000, 'approved withdrawal deducts from savings')
+  assert(c.journal[0].sourceRef === 'WD-TEST-1', 'withdrawal posts to the journal')
+  c = store.demoReducer(c, { type: 'SAVINGS_WITHDRAWAL', memberId: 'M-2016-0001', accountId: savingsAccount.id, amount: 99999999, approvedBy: 'Teller', ref: 'WD-TEST-2' })
+  assert(c.savings.find((x) => x.id === savingsAccount.id).balance === savingsBal - 1000, 'over-limit withdrawal is rejected')
+  assert(c.syncLogs[0].status === 'Failed', 'rejected withdrawal logs a failed integration event')
+
+  const pendingLoan = c.loans.find((l) => l.approval === 'Pending' && !l.released)
+  let d = store.demoReducer(c, { type: 'APPROVE_LOAN', loanId: pendingLoan.id, decision: 'Approved', approver: 'GM' })
+  assert(d.loans.find((l) => l.id === pendingLoan.id).status === 'For Release', 'approval moves the loan to For Release (not yet an active loan)')
+  const jeBeforeDisb = d.journal.length
+  d = store.demoReducer(d, { type: 'DISBURSE_LOAN', loanId: pendingLoan.id })
+  const booked = d.loans.find((l) => l.id === pendingLoan.id)
+  assert(booked.status === 'Released' && booked.balance === booked.principal, 'disbursement books the loan and sets the outstanding balance')
+  assert(d.journal.length === jeBeforeDisb + 1 && balanced(d.journal[0]), 'disbursement creates one balanced journal entry')
+  d = store.demoReducer(d, { type: 'DISBURSE_LOAN', loanId: pendingLoan.id })
+  assert(d.journal.length === jeBeforeDisb + 1, 'disbursement cannot be posted twice')
+
+  const stockBeforePo = d.products[0].stock
+  let e = store.demoReducer(d, { type: 'RECEIVE_PO', poNo: 'PO-TEST-1', supplier: 'Test Supplier', amount: 10000, items: [{ code: d.products[0].code, qty: 5 }] })
+  assert(e.products[0].stock === stockBeforePo + 5, 'receiving a PO increases warehouse stock')
+  const jeAfterPo = e.journal.length
+  e = store.demoReducer(e, { type: 'RECEIVE_PO', poNo: 'PO-TEST-1', supplier: 'Test Supplier', amount: 10000, items: [{ code: d.products[0].code, qty: 5 }] })
+  assert(e.products[0].stock === stockBeforePo + 5 && e.journal.length === jeAfterPo, 'processing the same receiving document twice does not duplicate stock or accounting')
+
+  let f = store.demoReducer(e, { type: 'POST_PAYROLL', period: 'TEST', gross: 120000, net: 92000, deductions: 28000 })
+  assert(f.journal[0].sourceRef === 'PAY-TEST' && balanced(f.journal[0]), 'payroll posts a balanced journal entry')
+
+  const finalTotals = store.journalTotals(f.journal)
+  assert(finalTotals.balanced, `all ${f.journal.length} journal entries in the environment are balanced`)
+  assert(new Set(f.journal.map((j) => j.sourceRef)).size === f.journal.length, 'journal source references are unique (no duplicate postings)')
 
   console.log(checks.map((c) => `PASS  ${c}`).join('\n'))
   if (failures.length) {

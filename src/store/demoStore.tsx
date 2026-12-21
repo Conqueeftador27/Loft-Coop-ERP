@@ -23,6 +23,30 @@ export type LedgerEntry = {
   source: 'Member Portal' | 'Consumer Store' | 'ERP'
 }
 
+export type JournalLine = { account: string; name: string; debit: number; credit: number }
+
+export type JournalEntry = {
+  id: string
+  date: string
+  source: string
+  sourceRef: string
+  description: string
+  lines: JournalLine[]
+  status: 'Posted'
+  createdAt: string
+}
+
+export type AuditEntry = {
+  id: string
+  timestamp: string
+  user: string
+  module: string
+  reference: string
+  previous: string
+  next: string
+  status: string
+}
+
 export type PosLine = { code: string; name: string; qty: number; price: number; cost: number }
 
 export type PosSale = {
@@ -93,6 +117,8 @@ export type DemoState = {
   storeSession: StoreSession | null
   erpSession: ErpSession | null
   cashDrawer: { opening: number; in: number; out: number; status: 'Open' | 'Closed' }
+  journal: JournalEntry[]
+  auditLog: AuditEntry[]
 }
 
 export type DemoAction =
@@ -109,6 +135,15 @@ export type DemoAction =
   | { type: 'SAVINGS_DEPOSIT'; memberId: string; accountId: string; amount: number; orNo: string; method: string }
   | { type: 'MEMBER_REQUEST'; request: MemberRequest }
   | { type: 'SUPPORT_TICKET'; ticket: SupportTicket }
+  | { type: 'ADD_MEMBER'; member: { name: string; phone: string; email: string; branch: string; category: string; address?: string; occupation?: string; initialShare?: number; initialSavings?: number; status?: string } }
+  | { type: 'SHARE_CONTRIBUTION'; memberId: string; amount: number; method: string; ref: string }
+  | { type: 'SAVINGS_WITHDRAWAL'; memberId: string; accountId: string; amount: number; approvedBy: string; ref: string }
+  | { type: 'APPROVE_LOAN'; loanId: string; decision: 'Approved' | 'Rejected'; approver: string; remarks?: string }
+  | { type: 'DISBURSE_LOAN'; loanId: string }
+  | { type: 'RECEIVE_PO'; poNo: string; supplier: string; amount: number; items: { code: string; qty: number }[] }
+  | { type: 'POST_PAYROLL'; period: string; gross: number; net: number; deductions: number }
+  | { type: 'POST_DEPRECIATION'; period: string; amount: number }
+  | { type: 'CLEAR_TRANSACTIONS' }
   | { type: 'READ_NOTIFICATION'; id: string }
   | { type: 'READ_ALL_NOTIFICATIONS'; memberId: string }
   | { type: 'OPEN_SHIFT'; shift: CashShift }
@@ -246,6 +281,17 @@ export function seedState(): DemoState {
     storeSession: null,
     erpSession: null,
     cashDrawer: { opening: 5000, in: 19620, out: 300, status: 'Open' },
+    journal: [
+      { id: 'JE-2025-0004', date: '2025-12-05', source: 'Share Capital', sourceRef: 'SC-SEED-001', description: 'Share capital contribution – demo member', lines: [{ account: '1000', name: 'Cash and Cash Equivalents', debit: 50000, credit: 0 }, { account: '3000', name: 'Share Capital', debit: 0, credit: 50000 }], status: 'Posted', createdAt: '2025-12-05T09:40:00' },
+      { id: 'JE-2025-0003', date: '2025-12-05', source: 'POS', sourceRef: 'POS-91870', description: 'POS sale POS-91870', lines: [{ account: '1000', name: 'Cash and Cash Equivalents', debit: 1245.5, credit: 0 }, { account: '4200', name: 'Store Sales', debit: 0, credit: 1112.05 }, { account: '2400', name: 'VAT Payable', debit: 0, credit: 133.45 }, { account: '5600', name: 'Cost of Goods Sold', debit: 900, credit: 0 }, { account: '1300', name: 'Inventory – Consumer Store', debit: 0, credit: 900 }], status: 'Posted', createdAt: '2025-12-05T09:22:00' },
+      { id: 'JE-2025-0002', date: '2025-12-05', source: 'Collections', sourceRef: 'OR-448201', description: 'Loan payment – M. Dela Cruz', lines: [{ account: '1000', name: 'Cash and Cash Equivalents', debit: 6643.81, credit: 0 }, { account: '1100', name: 'Loans Receivable', debit: 0, credit: 4793.81 }, { account: '4000', name: 'Interest Income – Loans', debit: 0, credit: 1850 }], status: 'Posted', createdAt: '2025-12-05T08:55:00' },
+      { id: 'JE-2025-0001', date: '2025-12-04', source: 'Loans', sourceRef: 'DISB-LN-2025-0438', description: 'Loan disbursement – E. Padilla', lines: [{ account: '1100', name: 'Loans Receivable', debit: 280000, credit: 0 }, { account: '1000', name: 'Cash and Cash Equivalents', debit: 0, credit: 280000 }], status: 'Posted', createdAt: '2025-12-04T15:30:00' },
+    ],
+    auditLog: [
+      { id: 'AUD-00003', timestamp: '2025-12-05T09:22:00', user: 'Marlon T. Cabrera', module: 'POS', reference: 'POS-91870', previous: 'Stock 142 sacks', next: 'Stock 141 sacks', status: 'Posted' },
+      { id: 'AUD-00002', timestamp: '2025-12-04T15:30:00', user: 'Jocelyn R. Fernandez', module: 'Loan Management', reference: 'CV-220114', previous: 'For Release', next: 'Released / Disbursed', status: 'Approved' },
+      { id: 'AUD-00001', timestamp: '2025-12-04T10:02:00', user: 'Kevin A. Mercado', module: 'Membership', reference: 'M-2016-0001', previous: 'Email: mel.delacruz@gmail.com', next: 'Email: maria.delacruz@deped.gov.ph', status: 'Approved' },
+    ],
   }
 }
 
@@ -254,6 +300,74 @@ export function seedState(): DemoState {
 const productStatus = (p: Product) => (p.stock === 0 ? 'Out of Stock' : p.stock <= p.reorder ? 'Low Stock' : 'In Stock')
 
 const logId = (state: DemoState) => `SYN-${String(state.syncLogs.length + 1).padStart(4, '0')}`
+
+/* -------------------------- accounting engine ----------------------------- */
+
+export const GL: Record<string, { code: string; name: string }> = {
+  cash: { code: '1000', name: 'Cash and Cash Equivalents' },
+  loansReceivable: { code: '1100', name: 'Loans Receivable' },
+  ar: { code: '1200', name: 'Accounts Receivable – Members' },
+  inventory: { code: '1300', name: 'Inventory – Consumer Store' },
+  ppe: { code: '1500', name: 'Property and Equipment' },
+  accumDep: { code: '1550', name: 'Accumulated Depreciation' },
+  savingsPayable: { code: '2000', name: 'Savings Deposits Payable' },
+  accountsPayable: { code: '2200', name: 'Accounts Payable' },
+  vatPayable: { code: '2400', name: 'VAT Payable' },
+  statutory: { code: '2500', name: 'Statutory Payables' },
+  memberAdvances: { code: '2950', name: 'Member Advances' },
+  shareCapital: { code: '3000', name: 'Share Capital' },
+  interestIncome: { code: '4000', name: 'Interest Income – Loans' },
+  salesRevenue: { code: '4200', name: 'Store Sales' },
+  salaries: { code: '5100', name: 'Salaries and Benefits' },
+  depreciation: { code: '5300', name: 'Depreciation Expense' },
+  cogs: { code: '5600', name: 'Cost of Goods Sold' },
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+const dr = (a: { code: string; name: string }, amount: number): JournalLine => ({ account: a.code, name: a.name, debit: round2(amount), credit: 0 })
+const cr = (a: { code: string; name: string }, amount: number): JournalLine => ({ account: a.code, name: a.name, debit: 0, credit: round2(amount) })
+
+/** Posts a balanced journal entry. Idempotent per sourceRef; rejects unbalanced entries. */
+const postJournal = (state: DemoState, input: { source: string; sourceRef: string; description: string; lines: JournalLine[] }): DemoState => {
+  if (state.journal.some((j) => j.sourceRef === input.sourceRef)) return state
+  const debit = round2(input.lines.reduce((s, l) => s + l.debit, 0))
+  const credit = round2(input.lines.reduce((s, l) => s + l.credit, 0))
+  if (Math.abs(debit - credit) > 0.01) {
+    const failed: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: 'ERP', target: 'Accounting · General Journal', event: `Unbalanced entry rejected (${input.sourceRef})`, records: 1, status: 'Failed', message: `Debits ${debit} ≠ credits ${credit}` }
+    return { ...state, syncLogs: [failed, ...state.syncLogs] }
+  }
+  const entry: JournalEntry = { id: `JE-2025-${String(state.journal.length + 1).padStart(4, '0')}`, date: DEMO_NOW.slice(0, 10), source: input.source, sourceRef: input.sourceRef, description: input.description, lines: input.lines.filter((l) => l.debit !== 0 || l.credit !== 0), status: 'Posted', createdAt: DEMO_NOW }
+  return { ...state, journal: [entry, ...state.journal] }
+}
+
+const addSync = (state: DemoState, input: { source: SyncLog['source']; target: string; event: string; records?: number; status?: SyncLog['status']; message?: string }): DemoState => {
+  const log: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: input.source, target: input.target, event: input.event, records: input.records ?? 1, status: input.status ?? 'Success', message: input.message }
+  return { ...state, syncLogs: [log, ...state.syncLogs] }
+}
+
+const writeAudit = (state: DemoState, input: { user: string; module: string; reference: string; previous: string; next: string; status?: string }): DemoState => {
+  const entry: AuditEntry = { id: `AUD-${String(state.auditLog.length + 1).padStart(5, '0')}`, timestamp: DEMO_NOW, user: input.user, module: input.module, reference: input.reference, previous: input.previous, next: input.next, status: input.status ?? 'Completed' }
+  return { ...state, auditLog: [entry, ...state.auditLog] }
+}
+
+export function journalTotals(entries: JournalEntry[]) {
+  const debit = round2(entries.reduce((s, e) => s + e.lines.reduce((t, l) => t + l.debit, 0), 0))
+  const credit = round2(entries.reduce((s, e) => s + e.lines.reduce((t, l) => t + l.credit, 0), 0))
+  return { debit, credit, balanced: Math.abs(debit - credit) < 0.01 }
+}
+
+export function accountBalances(entries: JournalEntry[]) {
+  const map = new Map<string, { account: string; name: string; debit: number; credit: number }>()
+  for (const e of entries) {
+    for (const l of e.lines) {
+      const cur = map.get(l.account) ?? { account: l.account, name: l.name, debit: 0, credit: 0 }
+      cur.debit = round2(cur.debit + l.debit)
+      cur.credit = round2(cur.credit + l.credit)
+      map.set(l.account, cur)
+    }
+  }
+  return [...map.values()].sort((a, b) => a.account.localeCompare(b.account))
+}
 
 export function demoReducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
@@ -272,6 +386,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
 
     case 'POS_SALE': {
       const sale = action.sale
+      if (state.posSales.some((s) => s.id === sale.id || s.receiptNo === sale.receiptNo)) return state
       const products = state.products.map((p) => {
         const qty = sale.lines.filter((l) => l.code === p.code).reduce((s, l) => s + l.qty, 0)
         if (!qty) return p
@@ -286,7 +401,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       const entry: LedgerEntry | null = sale.memberId
         ? { id: `LED-${sale.id}`, memberId: sale.memberId, date: sale.datetime.slice(0, 10), type: 'Store Purchase', description: `Consumer Store purchase (${sale.payment})`, ref: sale.receiptNo, amount: -sale.total, method: sale.payment, source: 'Consumer Store' }
         : null
-      return {
+      const next: DemoState = {
         ...state,
         products,
         posSales: [sale, ...state.posSales],
@@ -296,6 +411,21 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         ledger: entry ? [entry, ...state.ledger] : state.ledger,
         cashDrawer: sale.payment === 'Cash' ? { ...state.cashDrawer, in: state.cashDrawer.in + sale.total } : state.cashDrawer,
       }
+      const cogs = round2(sale.lines.reduce((s, l) => s + l.cost * l.qty, 0))
+      let s = postJournal(next, {
+        source: 'POS',
+        sourceRef: sale.receiptNo,
+        description: `POS sale ${sale.receiptNo}`,
+        lines: [
+          sale.payment === 'Cash' ? dr(GL.cash, sale.total) : dr(GL.ar, sale.total),
+          cr(GL.salesRevenue, sale.total - sale.tax),
+          cr(GL.vatPayable, sale.tax),
+          dr(GL.cogs, cogs),
+          cr(GL.inventory, cogs),
+        ],
+      })
+      s = writeAudit(s, { user: sale.cashier, module: 'Consumer Store / POS', reference: sale.receiptNo, previous: `${sale.lines.length} line(s) in stock`, next: `Sold ${sale.lines.reduce((t, l) => t + l.qty, 0)} unit(s)`, status: 'Posted' })
+      return s
     }
 
     case 'VOID_SALE': {
@@ -309,7 +439,8 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       })
       const movements: StockMovement[] = sale.lines.map((l, i) => ({ id: `${sale.id}-V${i + 1}`, date: DEMO_NOW.slice(0, 10), code: l.code, name: l.name, type: 'Return', qty: l.qty, reference: `VOID-${sale.receiptNo}`, user: action.user }))
       const sync: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: 'Consumer Store', target: 'ERP · Sales & Inventory', event: `Void ${sale.receiptNo}`, records: 1, status: 'Success' }
-      return {
+      const original = state.journal.find((j) => j.sourceRef === sale.receiptNo)
+      const next: DemoState = {
         ...state,
         products,
         posSales: state.posSales.map((s) => (s.id === sale.id ? { ...s, status: 'Voided' } : s)),
@@ -317,38 +448,63 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         syncLogs: [sync, ...state.syncLogs],
         cashDrawer: sale.payment === 'Cash' ? { ...state.cashDrawer, in: Math.max(0, state.cashDrawer.in - sale.total) } : state.cashDrawer,
       }
+      let s = original
+        ? postJournal(next, { source: 'POS', sourceRef: `VOID-${sale.receiptNo}`, description: `Void reversal – ${sale.receiptNo}`, lines: original.lines.map((l) => ({ ...l, debit: l.credit, credit: l.debit })) })
+        : next
+      s = writeAudit(s, { user: action.user, module: 'Consumer Store / POS', reference: sale.receiptNo, previous: 'Completed', next: 'Voided · stock restored', status: 'Reversed' })
+      return s
     }
 
     case 'SUBMIT_LOAN': {
       const sync: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: 'Member Portal', target: 'ERP · Loan Applications', event: `Loan application ${action.loan.id}`, records: 1, status: 'Success' }
       const notification: MemberNotification = { id: `NTF-LN-${action.loan.id}`, memberId: action.memberId, title: 'Loan application received', body: `Application ${action.loan.id} for ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(action.loan.principal)} is now under credit investigation.`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Loan' }
       const entry: LedgerEntry = { id: `LED-${action.loan.id}`, memberId: action.memberId, date: DEMO_NOW.slice(0, 10), type: 'Loan Proceeds', description: 'Loan application submitted (no proceeds yet)', ref: action.loan.id, amount: 0, source: 'Member Portal' }
-      return { ...state, loans: [action.loan, ...state.loans], syncLogs: [sync, ...state.syncLogs], notifications: [notification, ...state.notifications], ledger: [entry, ...state.ledger] }
+      const next = { ...state, loans: [action.loan, ...state.loans], syncLogs: [sync, ...state.syncLogs], notifications: [notification, ...state.notifications], ledger: [entry, ...state.ledger] }
+      return writeAudit(next, { user: action.loan.member, module: 'Loan Management', reference: action.loan.id, previous: 'No application', next: `${action.loan.product} · ${action.loan.principal}`, status: 'Submitted' })
     }
 
     case 'PAY_LOAN': {
       const loan = state.loans.find((l) => l.id === action.loanId)
-      if (!loan) return state
-      const newBalance = Math.max(0, loan.balance - action.amount)
+      if (!loan || state.journal.some((j) => j.sourceRef === action.orNo)) return state
+      const interestPart = Math.min(action.amount, round2((loan.balance * loan.rate) / 100 / 12))
+      const principalPart = Math.min(loan.balance, round2(action.amount - interestPart))
+      const excess = round2(action.amount - interestPart - principalPart)
+      const newBalance = round2(loan.balance - principalPart)
       const loans = state.loans.map((l) => (l.id === loan.id ? { ...l, balance: newBalance, status: newBalance === 0 ? 'Fully Paid' : l.status } : l))
       const savings = action.sourceAccountId ? state.savings.map((s) => (s.id === action.sourceAccountId ? { ...s, balance: Math.max(0, s.balance - action.amount) } : s)) : state.savings
-      const sync: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: 'Member Portal', target: 'ERP · Payments', event: `Loan payment ${action.orNo}`, records: 1, status: 'Success' }
       const notification: MemberNotification = { id: `NTF-PAY-${action.orNo}`, memberId: action.memberId, title: 'Payment posted', body: `We received ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(action.amount)} for loan ${loan.id}. New balance: ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(newBalance)}.`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Payment' }
       const entry: LedgerEntry = { id: `LED-${action.orNo}`, memberId: action.memberId, date: DEMO_NOW.slice(0, 10), type: 'Loan Payment', description: `Loan payment – ${loan.product}`, ref: action.orNo, amount: -action.amount, method: action.method, source: 'Member Portal' }
-      return { ...state, loans, savings, syncLogs: [sync, ...state.syncLogs], notifications: [notification, ...state.notifications], ledger: [entry, ...state.ledger], cashDrawer: action.sourceAccountId ? state.cashDrawer : { ...state.cashDrawer, in: state.cashDrawer.in + action.amount } }
+      let s: DemoState = { ...state, loans, savings, notifications: [notification, ...state.notifications], ledger: [entry, ...state.ledger], cashDrawer: action.sourceAccountId ? state.cashDrawer : { ...state.cashDrawer, in: state.cashDrawer.in + action.amount } }
+      s = postJournal(s, {
+        source: 'Collections',
+        sourceRef: action.orNo,
+        description: `Loan payment – ${loan.member}`,
+        lines: [
+          action.sourceAccountId ? dr(GL.savingsPayable, action.amount) : dr(GL.cash, action.amount),
+          cr(GL.loansReceivable, principalPart),
+          cr(GL.interestIncome, interestPart),
+          ...(excess > 0 ? [cr(GL.memberAdvances, excess)] : []),
+        ],
+      })
+      s = addSync(s, { source: 'Member Portal', target: 'Collections → Loans → Accounting', event: `Loan payment ${action.orNo}`, records: 1 })
+      s = writeAudit(s, { user: loan.member, module: 'Loan Management', reference: action.orNo, previous: `Balance ${loan.balance}`, next: `Balance ${newBalance}`, status: 'Posted' })
+      return s
     }
 
     case 'SAVINGS_DEPOSIT': {
-      const sync: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: 'Member Portal', target: 'ERP · Savings', event: `Savings deposit ${action.orNo}`, records: 1, status: 'Success' }
+      const memberName = state.members.find((m) => m.id === action.memberId)?.name ?? 'Member'
       const entry: LedgerEntry = { id: `LED-${action.orNo}`, memberId: action.memberId, date: DEMO_NOW.slice(0, 10), type: 'Savings Deposit', description: 'Savings deposit via Member Portal', ref: action.orNo, amount: action.amount, method: action.method, source: 'Member Portal' }
       const notification: MemberNotification = { id: `NTF-DEP-${action.orNo}`, memberId: action.memberId, title: 'Deposit received', body: `Your deposit of ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(action.amount)} was posted to your savings account.`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Payment' }
-      return {
+      const next: DemoState = {
         ...state,
         savings: state.savings.map((s) => (s.id === action.accountId ? { ...s, balance: s.balance + action.amount } : s)),
         ledger: [entry, ...state.ledger],
-        syncLogs: [sync, ...state.syncLogs],
         notifications: [notification, ...state.notifications],
       }
+      let s = postJournal(next, { source: 'Savings', sourceRef: action.orNo, description: `Savings deposit – ${memberName}`, lines: [dr(GL.cash, action.amount), cr(GL.savingsPayable, action.amount)] })
+      s = addSync(s, { source: 'Member Portal', target: 'Savings → Accounting', event: `Savings deposit ${action.orNo}`, records: 1 })
+      s = writeAudit(s, { user: memberName, module: 'Savings', reference: action.orNo, previous: `Balance before deposit`, next: `Deposit +${action.amount}`, status: 'Posted' })
+      return s
     }
 
     case 'MEMBER_REQUEST': {
@@ -397,6 +553,121 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     case 'UPDATE_SETTINGS':
       return { ...state, settings: { ...state.settings, ...action.patch } }
 
+    case 'ADD_MEMBER': {
+      const numbers = state.members.map((m) => Number(m.memberNo)).filter((n) => !Number.isNaN(n))
+      const memberNo = String(Math.max(10000, ...numbers) + 1)
+      const id = `M-2026-${String(1000 + state.members.length)}`
+      const share = action.member.initialShare ?? 0
+      const savings = action.member.initialSavings ?? 0
+      const member: MemberRecord = { id, memberNo, name: action.member.name, email: action.member.email, phone: action.member.phone, branch: action.member.branch, category: action.member.category, status: action.member.status ?? 'Active', joined: DEMO_NOW.slice(0, 10), shareCapital: share, savings, loans: 0, address: action.member.address ?? '', birthdate: '1990-01-01', occupation: action.member.occupation ?? '', tin: '', civilStatus: 'Single' }
+      let s: DemoState = { ...state, members: [member, ...state.members] }
+      if (share > 0) s = { ...s, shares: [{ id: `SC-${memberNo}`, member: member.name, subscribed: share, paidUp: share, certificates: 1, status: 'Active', lastPayment: DEMO_NOW.slice(0, 10) }, ...s.shares] }
+      if (savings > 0) s = { ...s, savings: [{ id: `SA-${memberNo}-001`, member: member.name, type: 'Regular Savings', balance: savings, rate: 2.5, branch: member.branch, status: 'Active', opened: DEMO_NOW.slice(0, 10) }, ...s.savings] }
+      s = addSync(s, { source: 'ERP', target: 'Membership → All modules', event: `New member registered ${memberNo}`, records: 1 })
+      s = addSync(s, { source: 'ERP', target: 'Member Portal', event: `Portal access provisioned for ${memberNo}`, records: 1 })
+      if (share > 0) s = postJournal(s, { source: 'Membership', sourceRef: `MBR-${memberNo}-SC`, description: `Initial share capital – ${member.name}`, lines: [dr(GL.cash, share), cr(GL.shareCapital, share)] })
+      if (savings > 0) s = postJournal(s, { source: 'Membership', sourceRef: `MBR-${memberNo}-SD`, description: `Initial savings – ${member.name}`, lines: [dr(GL.cash, savings), cr(GL.savingsPayable, savings)] })
+      s = writeAudit(s, { user: 'Membership Officer', module: 'Membership', reference: memberNo, previous: 'No member record', next: `${member.name} · ${member.category}`, status: 'Approved' })
+      return s
+    }
+
+    case 'SHARE_CONTRIBUTION': {
+      const member = state.members.find((m) => m.id === action.memberId)
+      if (!member || state.journal.some((j) => j.sourceRef === action.ref)) return state
+      let s: DemoState = {
+        ...state,
+        shares: state.shares.map((sh) => (sh.member === member.name ? { ...sh, paidUp: sh.paidUp + action.amount, lastPayment: DEMO_NOW.slice(0, 10) } : sh)),
+        ledger: [{ id: `LED-${action.ref}`, memberId: member.id, date: DEMO_NOW.slice(0, 10), type: 'Share Capital', description: 'Share capital contribution (demo)', ref: action.ref, amount: -action.amount, method: action.method, source: 'Member Portal' }, ...state.ledger],
+      }
+      s = postJournal(s, { source: 'Share Capital', sourceRef: action.ref, description: `Share capital contribution – ${member.name}`, lines: [dr(GL.cash, action.amount), cr(GL.shareCapital, action.amount)] })
+      s = addSync(s, { source: 'Member Portal', target: 'Share Capital → Accounting', event: `Share contribution ${action.ref}`, records: 1 })
+      s = writeAudit(s, { user: member.name, module: 'Share Capital', reference: action.ref, previous: `Paid-up ${member.shareCapital}`, next: `Paid-up +${action.amount}`, status: 'Posted' })
+      return s
+    }
+
+    case 'SAVINGS_WITHDRAWAL': {
+      const account = state.savings.find((a) => a.id === action.accountId)
+      if (!account || state.journal.some((j) => j.sourceRef === action.ref)) return state
+      if (account.balance < action.amount) return addSync(state, { source: 'ERP', target: 'Savings → Accounting', event: `Withdrawal ${action.ref} rejected`, status: 'Failed', message: 'Insufficient available balance' })
+      let s: DemoState = {
+        ...state,
+        savings: state.savings.map((a) => (a.id === account.id ? { ...a, balance: a.balance - action.amount } : a)),
+        ledger: [{ id: `LED-${action.ref}`, memberId: action.memberId, date: DEMO_NOW.slice(0, 10), type: 'Savings Withdrawal', description: 'Savings withdrawal (approved, demo)', ref: action.ref, amount: -action.amount, method: 'Cash', source: 'ERP' }, ...state.ledger],
+      }
+      s = postJournal(s, { source: 'Savings', sourceRef: action.ref, description: `Savings withdrawal – ${account.member}`, lines: [dr(GL.savingsPayable, action.amount), cr(GL.cash, action.amount)] })
+      s = addSync(s, { source: 'ERP', target: 'Savings → Accounting', event: `Savings withdrawal ${action.ref}`, records: 1 })
+      s = writeAudit(s, { user: action.approvedBy, module: 'Savings', reference: action.ref, previous: `Balance ${account.balance}`, next: `Balance ${account.balance - action.amount}`, status: 'Approved' })
+      return s
+    }
+
+    case 'APPROVE_LOAN': {
+      const loan = state.loans.find((l) => l.id === action.loanId)
+      if (!loan) return state
+      const approved = action.decision === 'Approved'
+      let s: DemoState = { ...state, loans: state.loans.map((l) => (l.id === loan.id ? { ...l, approval: action.decision, status: approved ? 'For Release' : 'Rejected' } : l)) }
+      s = addSync(s, { source: 'ERP', target: 'Loan Management → Member Portal', event: `Loan ${action.decision.toLowerCase()} ${loan.id}`, records: 1 })
+      s = writeAudit(s, { user: action.approver, module: 'Loan Management', reference: loan.id, previous: `${loan.approval} / ${loan.status}`, next: `${action.decision} / ${approved ? 'For Release' : 'Rejected'}`, status: action.decision })
+      s = { ...s, notifications: [{ id: `NTF-APR-${loan.id}-${action.decision}`, memberId: loan.memberId, title: approved ? 'Loan approved' : 'Loan application declined', body: approved ? `Your loan ${loan.id} was approved and is ready for release.` : `Your loan ${loan.id} was not approved. Please contact your branch for details.`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Loan' }, ...s.notifications] }
+      return s
+    }
+
+    case 'DISBURSE_LOAN': {
+      const loan = state.loans.find((l) => l.id === action.loanId)
+      if (!loan || loan.approval !== 'Approved' || loan.released) return state
+      if (state.journal.some((j) => j.sourceRef === `DISB-${loan.id}`)) return state
+      let s: DemoState = { ...state, loans: state.loans.map((l) => (l.id === loan.id ? { ...l, status: 'Released', disbursement: 'Disbursed', released: DEMO_NOW.slice(0, 10), balance: l.principal } : l)) }
+      s = postJournal(s, { source: 'Loans', sourceRef: `DISB-${loan.id}`, description: `Loan disbursement – ${loan.member}`, lines: [dr(GL.loansReceivable, loan.principal), cr(GL.cash, loan.principal)] })
+      s = addSync(s, { source: 'ERP', target: 'Loans → Collections → Accounting', event: `Loan disbursed ${loan.id}`, records: 1 })
+      s = writeAudit(s, { user: 'Loan Officer', module: 'Loan Management', reference: loan.id, previous: 'Approved / For Release', next: 'Released / Disbursed', status: 'Approved' })
+      s = { ...s, notifications: [{ id: `NTF-DISB-${loan.id}`, memberId: loan.memberId, title: 'Loan released', body: `Your loan ${loan.id} has been disbursed (demo).`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Loan' }, ...s.notifications] }
+      return s
+    }
+
+    case 'RECEIVE_PO': {
+      if (state.journal.some((j) => j.sourceRef === action.poNo) || state.movements.some((m) => m.reference === action.poNo)) return state
+      const movements: StockMovement[] = action.items.map((i, idx) => {
+        const p = state.products.find((x) => x.code === i.code)
+        return { id: `${action.poNo}-R${idx + 1}`, date: DEMO_NOW.slice(0, 10), code: i.code, name: p?.name ?? i.code, type: 'Stock In', qty: i.qty, reference: action.poNo, user: 'Warehouse Officer' }
+      })
+      let s: DemoState = {
+        ...state,
+        products: state.products.map((p) => {
+          const item = action.items.find((i) => i.code === p.code)
+          if (!item) return p
+          const next = { ...p, stock: p.stock + item.qty }
+          return { ...next, status: productStatus(next) }
+        }),
+        movements: [...movements, ...state.movements],
+      }
+      s = postJournal(s, { source: 'Procurement', sourceRef: action.poNo, description: `Received PO ${action.poNo} – ${action.supplier}`, lines: [dr(GL.inventory, action.amount), cr(GL.accountsPayable, action.amount)] })
+      s = addSync(s, { source: 'ERP', target: 'Procurement → Inventory → Accounting', event: `PO received ${action.poNo}`, records: action.items.length })
+      s = writeAudit(s, { user: 'Warehouse Officer', module: 'Procurement', reference: action.poNo, previous: 'PO approved', next: 'Received · inventory increased · AP recorded', status: 'Posted' })
+      return s
+    }
+
+    case 'POST_PAYROLL': {
+      const ref = `PAY-${action.period}`
+      if (state.journal.some((j) => j.sourceRef === ref)) return state
+      let s = postJournal(state, { source: 'Payroll', sourceRef: ref, description: `Payroll posting ${action.period}`, lines: [dr(GL.salaries, action.gross), cr(GL.cash, action.net), cr(GL.statutory, action.deductions)] })
+      s = addSync(s, { source: 'ERP', target: 'HR → Payroll → Accounting', event: `Payroll posted ${action.period}`, records: 10 })
+      s = writeAudit(s, { user: 'Grace L. Aquino', module: 'Human Resources', reference: ref, previous: 'Draft payroll', next: `Posted · gross ${action.gross}`, status: 'Posted' })
+      return s
+    }
+
+    case 'POST_DEPRECIATION': {
+      const ref = `DEP-${action.period}`
+      if (state.journal.some((j) => j.sourceRef === ref)) return state
+      let s = postJournal(state, { source: 'Fixed Assets', sourceRef: ref, description: `Monthly depreciation ${action.period}`, lines: [dr(GL.depreciation, action.amount), cr(GL.accumDep, action.amount)] })
+      s = addSync(s, { source: 'ERP', target: 'Fixed Assets → Accounting', event: `Depreciation posted ${action.period}`, records: 1 })
+      s = writeAudit(s, { user: 'Arnel P. Bautista', module: 'Fixed Assets', reference: ref, previous: 'Unposted depreciation', next: `Posted ${action.amount}`, status: 'Posted' })
+      return s
+    }
+
+    case 'CLEAR_TRANSACTIONS': {
+      const seed = seedState()
+      return { ...state, posSales: seed.posSales, movements: seed.movements, ledger: seed.ledger, syncLogs: seed.syncLogs, journal: seed.journal, auditLog: seed.auditLog, notifications: seed.notifications, cashDrawer: seed.cashDrawer, shifts: seed.shifts }
+    }
+
     case 'RESET':
       return seedState()
 
@@ -407,7 +678,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
 
 /* ------------------------------- provider -------------------------------- */
 
-const STORAGE_KEY = 'loft-coop-demo-v4'
+const STORAGE_KEY = 'loft-coop-demo-v5'
 
 const loadState = (): DemoState => {
   if (typeof window === 'undefined') return seedState()
