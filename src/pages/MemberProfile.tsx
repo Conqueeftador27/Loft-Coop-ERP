@@ -24,6 +24,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LOANS, MEMBERS, SAVINGS } from '../data/demo'
 import { peso, shortDate } from '../lib/format'
+import { ledgerFor, useDemo } from '../store/demoStore'
 import { Avatar, Badge, Button, InfoRow, Modal, Progress, Tabs, useToast } from '../components/ui'
 
 const documents = [
@@ -40,21 +41,13 @@ const beneficiaries = [
   { name: 'Mateo D. Dela Cruz', relation: 'Son', birthdate: '2009-11-12', share: 15, status: 'Pending' },
 ]
 
-const memberTxns = [
-  { id: 'TX-20251205-0041', date: '2025-12-05', type: 'Loan Payment', ref: 'OR-448201', amount: -6643.81, balance: 185000 },
-  { id: 'TX-20251201-0022', date: '2025-12-01', type: 'Savings Deposit', ref: 'OR-448112', amount: 5000, balance: 262400 },
-  { id: 'TX-20251128-0198', date: '2025-11-28', type: 'Share Capital Payment', ref: 'OR-447890', amount: -10000, balance: 485000 },
-  { id: 'TX-20251125-0176', date: '2025-11-25', type: 'Savings Deposit', ref: 'OR-447712', amount: 2500, balance: 257400 },
-  { id: 'TX-20251115-0154', date: '2025-11-15', type: 'Loan Payment', ref: 'OR-447521', amount: -6643.81, balance: 191643.81 },
-  { id: 'TX-20251110-0132', date: '2025-11-10', type: 'Loan Proceeds', ref: 'CV-220089', amount: 200000, balance: 198287.62 },
-  { id: 'TX-20251105-0117', date: '2025-11-05', type: 'Store Purchase', ref: 'POS-091744', amount: -1245.5, balance: 254900 },
-  { id: 'TX-20251030-0098', date: '2025-10-30', type: 'Dividend Credit', ref: 'DV-2025-0041', amount: 25220, balance: 475000 },
-]
-
 export function MemberProfile() {
   const { id } = useParams()
   const toast = useToast()
+  const { state } = useDemo()
   const member = MEMBERS.find((m) => m.id === id) ?? MEMBERS[0]
+  const memberRecord = state.members.find((m) => m.id === member.id)
+  const ledger = memberRecord ? ledgerFor(state, memberRecord) : []
   const [editOpen, setEditOpen] = useState(false)
   const savings = SAVINGS.filter((s) => s.member === member.name)
   const loans = LOANS.filter((l) => l.memberId === member.id)
@@ -255,11 +248,12 @@ export function MemberProfile() {
                   </div>
                   <div className="overflow-x-auto rounded-lg border border-slate-200">
                     <table className="w-full text-left text-[12px]">
-                      <thead className="table-head"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Reference</th><th className="px-3 py-2">Description</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2 text-right">Balance</th></tr></thead>
+                      <thead className="table-head"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Reference</th><th className="px-3 py-2">Description</th><th className="px-3 py-2">Source</th><th className="px-3 py-2 text-right">Amount</th></tr></thead>
                       <tbody className="divide-y divide-slate-100">
-                        {memberTxns.filter((t) => t.type.includes('Savings')).map((t) => (
-                          <tr key={t.id}><td className="px-3 py-2 text-slate-500">{shortDate(t.date)}</td><td className="px-3 py-2 font-mono text-[10.5px]">{t.ref}</td><td className="px-3 py-2">{t.type}</td><td className={`num px-3 py-2 text-right ${t.amount < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{peso(t.amount)}</td><td className="num px-3 py-2 text-right">{peso(t.balance)}</td></tr>
+                        {ledger.filter((t) => t.type.includes('Savings')).map((t) => (
+                          <tr key={t.id}><td className="px-3 py-2 text-slate-500">{shortDate(t.date)}</td><td className="px-3 py-2 font-mono text-[10.5px]">{t.ref}</td><td className="px-3 py-2">{t.description}</td><td className="px-3 py-2"><Badge tone={t.source === 'Member Portal' ? 'info' : t.source === 'Consumer Store' ? 'positive' : 'neutral'}>{t.source}</Badge></td><td className={`num px-3 py-2 text-right ${t.amount < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{peso(t.amount)}</td></tr>
                         ))}
+                        {ledger.filter((t) => t.type.includes('Savings')).length === 0 && <tr><td colSpan={5} className="px-3 py-4 text-center text-[11px] text-slate-400">No savings transactions recorded.</td></tr>}
                       </tbody>
                     </table>
                   </div>
@@ -308,17 +302,18 @@ export function MemberProfile() {
               content: (
                 <div className="overflow-x-auto rounded-lg border border-slate-200">
                   <table className="w-full text-left text-[12px]">
-                    <thead className="table-head"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Transaction</th><th className="px-3 py-2">Reference</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2 text-right">Running balance</th></tr></thead>
+                    <thead className="table-head"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Transaction</th><th className="px-3 py-2">Reference</th><th className="px-3 py-2">Source</th><th className="px-3 py-2 text-right">Amount</th></tr></thead>
                     <tbody className="divide-y divide-slate-100">
-                      {memberTxns.map((t) => (
+                      {ledger.map((t) => (
                         <tr key={t.id} className="hover:bg-slate-50/60">
                           <td className="px-3 py-2 text-slate-500">{shortDate(t.date)}</td>
-                          <td className="px-3 py-2 font-medium text-slate-700">{t.type}</td>
+                          <td className="px-3 py-2 font-medium text-slate-700">{t.description}</td>
                           <td className="px-3 py-2 font-mono text-[10.5px] text-slate-500">{t.ref}</td>
+                          <td className="px-3 py-2"><Badge tone={t.source === 'Member Portal' ? 'info' : t.source === 'Consumer Store' ? 'positive' : 'neutral'}>{t.source}</Badge></td>
                           <td className={`num px-3 py-2 text-right ${t.amount < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{peso(t.amount)}</td>
-                          <td className="num px-3 py-2 text-right text-slate-600">{peso(t.balance)}</td>
                         </tr>
                       ))}
+                      {ledger.length === 0 && <tr><td colSpan={5} className="px-3 py-4 text-center text-[11px] text-slate-400">No transactions recorded for this member yet.</td></tr>}
                     </tbody>
                   </table>
                 </div>

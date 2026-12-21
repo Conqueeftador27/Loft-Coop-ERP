@@ -26,12 +26,14 @@ try {
   const total = product.price * 2
   const sale = {
     id: 'PS-TEST', receiptNo: 'POS-TEST', datetime: store.DEMO_NOW,
+    memberId: member.id, memberName: member.name,
     cashier: 'Test Cashier', lines, subtotal: total, discount: 0, tax: 0, total,
     payment: 'Cash', tendered: total, change: 0, status: 'Completed',
   }
   s = store.demoReducer(s, { type: 'POS_SALE', sale })
   assert(s.products.find((p) => p.code === product.code).stock === stockBefore - 2, 'POS sale decrements the shared product stock')
   assert(s.posSales[0].id === 'PS-TEST', 'POS sale is recorded in shared sales')
+  assert(s.ledger[0].source === 'Consumer Store', 'member store purchase is tagged Consumer Store in the ledger')
   assert(s.movements[0].type === 'Sale' && s.movements[0].qty === -2, 'stock movement is logged for the sale')
   assert(s.syncLogs[0].source === 'Consumer Store', 'sale creates a Consumer Store synchronization event')
   assert(s.cashDrawer.in === drawerBefore + total, 'cash sale increases the shared cash drawer')
@@ -63,11 +65,13 @@ try {
   assert(s.loans.find((l) => l.id === loanAccount.id).balance === balBefore - 1000, 'payment reduces the loan balance')
   assert(s.savings.find((a) => a.id === account.id).balance === savingsBefore - 1000, 'savings-funded payment debits the savings account')
   assert(s.ledger[0].ref === 'OR-TEST', 'payment is written to the member ledger with its OR reference')
+  assert(s.ledger[0].source === 'Member Portal', 'portal payment is tagged Member Portal for the ERP')
 
   // --- Portal savings deposit ---
   const depBefore = s.savings.find((a) => a.id === account.id).balance
   s = store.demoReducer(s, { type: 'SAVINGS_DEPOSIT', memberId: member.id, accountId: account.id, amount: 2500, orNo: 'OR-DEP', method: 'Cash' })
   assert(s.savings.find((a) => a.id === account.id).balance === depBefore + 2500, 'savings deposit credits the account')
+  assert(s.ledger[0].source === 'Member Portal', 'portal deposit is tagged Member Portal for the ERP')
 
   // --- Sessions are independent ---
   s = store.demoReducer(s, { type: 'MEMBER_LOGIN', memberId: member.id })

@@ -9,6 +9,7 @@ import { RoleProvider } from '../src/lib/role'
 import { DemoProvider, STORE_USERS } from '../src/store/demoStore'
 import { MODULE_PAGES } from '../src/pages/registry'
 import { MemberProfile } from '../src/pages/MemberProfile'
+import { MemberTransactions } from '../src/pages/MemberTransactions'
 import { ApprovalQueue, LoanDetail } from '../src/pages/LoanDetail'
 import { PosTerminal } from '../src/pages/PosTerminal'
 import { RolesPermissions } from '../src/pages/RolesPermissions'
@@ -67,6 +68,7 @@ export async function run() {
     test(d[0], wrap(d[2], d[1]))
   }
   test('MemberProfile', wrap('/membership/members/M-2016-0001', <Routes><Route path="/membership/members/:id" element={<MemberProfile />} /></Routes>))
+  test('MemberTransactions (live shared ledger)', wrap('/membership/transactions', <MemberTransactions />))
   test('LoanDetail', wrap('/loans/applications/LN-2025-0418', <Routes><Route path="/loans/applications/:id" element={<LoanDetail />} /></Routes>))
   test('ApprovalQueue', wrap('/loans/approvals', <ApprovalQueue />))
   test('Legacy POS terminal', wrap('/pos/terminal', <PosTerminal />))

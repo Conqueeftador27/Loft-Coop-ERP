@@ -20,6 +20,7 @@ export type LedgerEntry = {
   ref: string
   amount: number
   method?: string
+  source: 'Member Portal' | 'Consumer Store' | 'ERP'
 }
 
 export type PosLine = { code: string; name: string; qty: number; price: number; cost: number }
@@ -141,10 +142,10 @@ const seedMembers = (): MemberRecord[] =>
 
 const seedLedger = (members: MemberRecord[]): LedgerEntry[] =>
   members.slice(0, 6).flatMap((m, idx) => [
-    { id: `LED-${m.memberNo}-1`, memberId: m.id, date: '2025-12-05', type: 'Loan Payment' as const, description: 'Loan amortization', ref: `OR-44820${idx}`, amount: -6643.81, method: 'Cash' },
-    { id: `LED-${m.memberNo}-2`, memberId: m.id, date: '2025-12-01', type: 'Savings Deposit' as const, description: 'Cash deposit – regular savings', ref: `OR-44811${idx}`, amount: 5000, method: 'Cash' },
-    { id: `LED-${m.memberNo}-3`, memberId: m.id, date: '2025-11-28', type: 'Share Capital' as const, description: 'Share capital contribution', ref: `OR-44789${idx}`, amount: -10000, method: 'Salary deduction' },
-    { id: `LED-${m.memberNo}-4`, memberId: m.id, date: '2025-10-30', type: 'Dividend' as const, description: '2025 dividend credit (5.2%)', ref: `DV-2025-00${idx + 1}`, amount: 25220, method: 'Credit' },
+    { id: `LED-${m.memberNo}-1`, memberId: m.id, date: '2025-12-05', type: 'Loan Payment' as const, description: 'Loan amortization', ref: `OR-44820${idx}`, amount: -6643.81, method: 'Cash', source: 'Member Portal' as const },
+    { id: `LED-${m.memberNo}-2`, memberId: m.id, date: '2025-12-01', type: 'Savings Deposit' as const, description: 'Cash deposit – regular savings', ref: `OR-44811${idx}`, amount: 5000, method: 'Cash', source: 'Member Portal' as const },
+    { id: `LED-${m.memberNo}-3`, memberId: m.id, date: '2025-11-28', type: 'Share Capital' as const, description: 'Share capital contribution', ref: `OR-44789${idx}`, amount: -10000, method: 'Salary deduction', source: 'ERP' as const },
+    { id: `LED-${m.memberNo}-4`, memberId: m.id, date: '2025-10-30', type: 'Dividend' as const, description: '2025 dividend credit (5.2%)', ref: `DV-2025-00${idx + 1}`, amount: 25220, method: 'Credit', source: 'ERP' as const },
   ])
 
 const seedSales = (members: MemberRecord[]): PosSale[] => {
@@ -283,7 +284,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         ? { id: `NTF-POS-${sale.id}`, memberId: sale.memberId, title: sale.payment === 'Member Credit' ? 'Store purchase charged' : 'Store purchase receipt', body: `${sale.receiptNo} · ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(sale.total)} at the Consumer Store.`, date: sale.datetime.slice(0, 10), read: false, type: 'Transaction' }
         : null
       const entry: LedgerEntry | null = sale.memberId
-        ? { id: `LED-${sale.id}`, memberId: sale.memberId, date: sale.datetime.slice(0, 10), type: 'Store Purchase', description: `Consumer Store purchase (${sale.payment})`, ref: sale.receiptNo, amount: -sale.total, method: sale.payment }
+        ? { id: `LED-${sale.id}`, memberId: sale.memberId, date: sale.datetime.slice(0, 10), type: 'Store Purchase', description: `Consumer Store purchase (${sale.payment})`, ref: sale.receiptNo, amount: -sale.total, method: sale.payment, source: 'Consumer Store' }
         : null
       return {
         ...state,
@@ -321,7 +322,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     case 'SUBMIT_LOAN': {
       const sync: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: 'Member Portal', target: 'ERP · Loan Applications', event: `Loan application ${action.loan.id}`, records: 1, status: 'Success' }
       const notification: MemberNotification = { id: `NTF-LN-${action.loan.id}`, memberId: action.memberId, title: 'Loan application received', body: `Application ${action.loan.id} for ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(action.loan.principal)} is now under credit investigation.`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Loan' }
-      const entry: LedgerEntry = { id: `LED-${action.loan.id}`, memberId: action.memberId, date: DEMO_NOW.slice(0, 10), type: 'Loan Proceeds', description: 'Loan application submitted (no proceeds yet)', ref: action.loan.id, amount: 0 }
+      const entry: LedgerEntry = { id: `LED-${action.loan.id}`, memberId: action.memberId, date: DEMO_NOW.slice(0, 10), type: 'Loan Proceeds', description: 'Loan application submitted (no proceeds yet)', ref: action.loan.id, amount: 0, source: 'Member Portal' }
       return { ...state, loans: [action.loan, ...state.loans], syncLogs: [sync, ...state.syncLogs], notifications: [notification, ...state.notifications], ledger: [entry, ...state.ledger] }
     }
 
@@ -333,13 +334,13 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       const savings = action.sourceAccountId ? state.savings.map((s) => (s.id === action.sourceAccountId ? { ...s, balance: Math.max(0, s.balance - action.amount) } : s)) : state.savings
       const sync: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: 'Member Portal', target: 'ERP · Payments', event: `Loan payment ${action.orNo}`, records: 1, status: 'Success' }
       const notification: MemberNotification = { id: `NTF-PAY-${action.orNo}`, memberId: action.memberId, title: 'Payment posted', body: `We received ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(action.amount)} for loan ${loan.id}. New balance: ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(newBalance)}.`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Payment' }
-      const entry: LedgerEntry = { id: `LED-${action.orNo}`, memberId: action.memberId, date: DEMO_NOW.slice(0, 10), type: 'Loan Payment', description: `Loan payment – ${loan.product}`, ref: action.orNo, amount: -action.amount, method: action.method }
+      const entry: LedgerEntry = { id: `LED-${action.orNo}`, memberId: action.memberId, date: DEMO_NOW.slice(0, 10), type: 'Loan Payment', description: `Loan payment – ${loan.product}`, ref: action.orNo, amount: -action.amount, method: action.method, source: 'Member Portal' }
       return { ...state, loans, savings, syncLogs: [sync, ...state.syncLogs], notifications: [notification, ...state.notifications], ledger: [entry, ...state.ledger], cashDrawer: action.sourceAccountId ? state.cashDrawer : { ...state.cashDrawer, in: state.cashDrawer.in + action.amount } }
     }
 
     case 'SAVINGS_DEPOSIT': {
       const sync: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: 'Member Portal', target: 'ERP · Savings', event: `Savings deposit ${action.orNo}`, records: 1, status: 'Success' }
-      const entry: LedgerEntry = { id: `LED-${action.orNo}`, memberId: action.memberId, date: DEMO_NOW.slice(0, 10), type: 'Savings Deposit', description: 'Savings deposit via Member Portal', ref: action.orNo, amount: action.amount, method: action.method }
+      const entry: LedgerEntry = { id: `LED-${action.orNo}`, memberId: action.memberId, date: DEMO_NOW.slice(0, 10), type: 'Savings Deposit', description: 'Savings deposit via Member Portal', ref: action.orNo, amount: action.amount, method: action.method, source: 'Member Portal' }
       const notification: MemberNotification = { id: `NTF-DEP-${action.orNo}`, memberId: action.memberId, title: 'Deposit received', body: `Your deposit of ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(action.amount)} was posted to your savings account.`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Payment' }
       return {
         ...state,
@@ -406,7 +407,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
 
 /* ------------------------------- provider -------------------------------- */
 
-const STORAGE_KEY = 'loft-coop-demo-v3'
+const STORAGE_KEY = 'loft-coop-demo-v4'
 
 const loadState = (): DemoState => {
   if (typeof window === 'undefined') return seedState()

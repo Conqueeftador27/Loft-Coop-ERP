@@ -59,6 +59,7 @@ function AppCard({ app }: { app: ConnectedApp }) {
 export function ConnectedApplications() {
   const { state, dispatch } = useDemo()
   const toast = useToast()
+  const navigate = useNavigate()
   const failed = state.syncLogs.filter((l) => l.status === 'Failed').length
   const successRate = state.syncLogs.length ? ((state.syncLogs.filter((l) => l.status === 'Success').length / state.syncLogs.length) * 100).toFixed(1) : '100.0'
   const [logFilter, setLogFilter] = useState('All')
@@ -157,6 +158,33 @@ export function ConnectedApplications() {
             label: 'Member Portal activity',
             content: (
               <div className="grid gap-3 lg:grid-cols-2">
+                <div className="card overflow-hidden lg:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5">
+                    <div>
+                      <p className="text-[12px] font-semibold text-slate-800">Member Portal transactions</p>
+                      <p className="text-[10px] text-slate-400">Payments, deposits and applications posted from the member app into the shared ledger</p>
+                    </div>
+                    <Button size="xs" onClick={() => navigate('/membership/transactions')}>Open in ERP →</Button>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[11px]">
+                      <thead className="table-head"><tr><th className="px-3 py-1.5">Date</th><th className="px-3 py-1.5">Member</th><th className="px-3 py-1.5">Type</th><th className="px-3 py-1.5">Description</th><th className="px-3 py-1.5">Reference</th><th className="px-3 py-1.5 text-right">Amount</th><th className="px-3 py-1.5">Sync</th></tr></thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {state.ledger.filter((l) => l.source === 'Member Portal').slice(0, 6).map((l) => (
+                          <tr key={l.id}>
+                            <td className="px-3 py-1.5 text-slate-400">{shortDate(l.date)}</td>
+                            <td className="px-3 py-1.5 text-slate-600">{state.members.find((m) => m.id === l.memberId)?.name ?? 'Member'}</td>
+                            <td className="px-3 py-1.5"><Badge tone="info">{l.type}</Badge></td>
+                            <td className="px-3 py-1.5 text-slate-500">{l.description}</td>
+                            <td className="px-3 py-1.5 font-mono text-[9.5px] text-slate-400">{l.ref}</td>
+                            <td className="num px-3 py-1.5 text-right font-medium text-slate-700">{peso(l.amount)}</td>
+                            <td className="px-3 py-1.5"><Badge tone="positive">Synced</Badge></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
                 <div className="card overflow-hidden">
                   <div className="border-b border-slate-200 px-4 py-2.5"><p className="text-[12px] font-semibold text-slate-800">Loan applications from the portal</p><p className="text-[10px] text-slate-400">Received into the ERP loan workflow</p></div>
                   <table className="w-full text-left text-[11px]"><thead className="table-head"><tr><th className="px-3 py-1.5">Loan</th><th className="px-3 py-1.5">Member</th><th className="px-3 py-1.5 text-right">Amount</th><th className="px-3 py-1.5">Status</th></tr></thead>
