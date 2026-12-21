@@ -194,7 +194,7 @@ export function DemoConfiguration() {
           <div className="card p-4">
             <h3 className="text-[12px] font-semibold text-slate-800">Environment</h3>
             <div className="mt-2 space-y-1.5 text-[10.5px]">
-              {[['Product', 'LOFT COOP ERP'], ['Version', '1.0.0 · Demo build'], ['Provider', 'The Loft I.T. Solutions'], ['Frontend', 'React 19 · Vite · Tailwind 4'], ['Screens', '164 routed screens'], ['Data', 'Fictional sample records'], ['API / database', 'Not connected (demo)']].map(([a, b]) => (
+              {[['Product', 'LOFT COOP ERP'], ['Version', '1.0.0 · Demo build'], ['Provider', 'The Loft I.T. Solutions'], ['Frontend', 'React 19 · Vite · Tailwind 4'], ['Screens', '178 render-tested screens'], ['Applications', 'ERP · Member Portal · Store / POS'], ['Data', 'Fictional sample records'], ['API / database', 'Not connected (demo)']].map(([a, b]) => (
                 <p key={a} className="flex justify-between border-b border-slate-50 pb-1 last:border-0"><span className="text-slate-400">{a}</span><span className="font-medium text-slate-600">{b}</span></p>
               ))}
             </div>

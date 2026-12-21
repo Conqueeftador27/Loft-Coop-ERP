@@ -1,12 +1,20 @@
-# LOFT COOP ERP
+# LOFT COOP ERP Ecosystem
 
-A comprehensive, clickable frontend demonstration of **LOFT COOP ERP** for **The Loft I.T. Solutions**.
-It presents the full administration ERP plus a member self-service portal for a fictional Philippine
-cooperative, **LOFT COMMUNITY MULTI-PURPOSE COOPERATIVE** (San Fernando City, La Union, with branches in
-Bauang and Agoo).
+A complete interactive frontend demonstration of the **LOFT COOP** software ecosystem for
+**The Loft I.T. Solutions**, built around a fictional Philippine cooperative:
+**LOFT COMMUNITY MULTI-PURPOSE COOPERATIVE** (San Fernando City, La Union; branches in Bauang and Agoo).
 
-> This is a **client presentation demo**. Every transaction, approval, receipt and report is simulated
-> with local sample data. There is no production backend, database, payment gateway or authentication.
+Three independent applications share one centralized demo data layer:
+
+| Application | Route | Purpose |
+|---|---|---|
+| **LOFT COOP ERP** | `/` (or `/erp` to sign in) | Cooperative administration for executives and employees |
+| **LOFT MEMBER PORTAL** | `/member-portal` | Member self-service banking portal |
+| **LOFT CONSUMER STORE / POS** | `/consumer-store` | Retail store and point-of-sale platform |
+
+> This is a **client presentation demo**. There is no production backend, real authentication,
+> payment gateway or database. Every action is simulated with persistent sample data that is
+> shared across the three applications in the browser (see *Shared data architecture*).
 
 ---
 
@@ -14,158 +22,212 @@ Bauang and Agoo).
 
 - **React 19** + **TypeScript**
 - **Vite 8**
-- **Tailwind CSS 4** (via `@tailwindcss/vite`)
-- **React Router 7** for navigation
-- **Recharts** for charts
-- **Lucide** for icons
+- **Tailwind CSS 4** (`@tailwindcss/vite`)
+- **React Router 7**
+- **Recharts** charts
+- **Lucide** icons
 
 ---
 
 ## 2. Getting started
 
-Requirements: Node.js 20+ and npm.
+Requires Node.js 20+ and npm.
 
-```bash
-# from the loft-coop-erp directory
+```powershell
 npm install
 npm run dev
 ```
 
-Open the URL Vite prints (normally `http://localhost:5173`).
+Open **http://localhost:5173**.
 
-### Production build
+If PowerShell blocks `npm`, use `npm.cmd run dev`.
 
-```bash
-npm run build      # type-checks with tsc then builds with Vite
-npm run preview    # serves the production build
+### Build & deploy
+
+```powershell
+npm run build             # type-check + production build into dist/
+npm run preview           # serve the production build
+npm run build:standalone  # one self-contained HTML file at standalone/index.html
 ```
 
-### Standalone single-file demo (no server)
+The repository includes a GitHub Actions workflow (`.github/workflows/deploy.yml`) that builds and
+deploys the ERP to GitHub Pages on every push to `main`. The two connected applications live under
+the same deployment at `/member-portal` and `/consumer-store`.
 
-```bash
-npm run build:standalone
+### QA commands
+
+```powershell
+npm run check:routes       # every sidebar item resolves to a screen; no duplicate paths
+npm run check:render       # SSR-renders all 178 screens and reports runtime errors
+npm run check:filters      # report filter engine (factors, dimensions, balanced totals)
+npm run check:integration  # cross-application workflows on the shared demo store
 ```
 
-Writes **`standalone/index.html`** – one fully self-contained file (CSS and JavaScript inlined,
-no external assets). Double-click it, copy it to a USB drive or send it to a client: it runs offline
-from `file://` and automatically uses hash routing in that mode.
-
-Other HTML entry points:
-
-- `index.html` – the Vite development entry (used by `npm run dev`)
-- `dist/index.html` – the normal production build output (serve with `npm run preview`)
-
-### Route & render QA
-
-```bash
-npm run check:routes   # every sidebar item resolves to a screen, no duplicate paths
-npm run check:render   # renders all 167 screens through Vite SSR and reports runtime errors
-npm run check:filters  # verifies the report filter engine (factors, dimensions, balanced totals)
-```
-
-Expected: 163 sidebar items, 143 config-driven pages, 12/12 portal pages routed, no missing
-screens, **167/167 screens rendered successfully**, and **19/19 filter checks passed**.
+Expected: **178/178 screens rendered**, **19/19 filter checks**, **19/19 integration checks**.
 
 ---
 
-## 3. Demo guide (5-minute walkthrough)
+## 3. Demo credentials
 
-1. **Executive Overview** (`/dashboard/executive`) – KPIs, membership/savings/loan/collection charts,
-   recent transactions, pending approvals, meetings and low-stock alerts.
-2. **Switch role** from the top-right role switcher (e.g. Cashier or Board Member) and watch the
-   sidebar access, identity and dashboard priority widget change.
-3. **Membership → Member Directory** – search, filter, sort, open a row's action menu and choose
-   *Open member profile*. The profile has 8 tabs (personal, membership, shares, savings, loans,
-   transactions, documents, beneficiaries).
-4. **Loans → Loan Applications** – open a loan to see the approval stepper, credit evaluation,
-   amortization schedule, payment history, documents and printable statement. Use *Approve Loan*.
-5. **Loans → Approval Queue** – approve or reject workflow items; the queue updates live.
-6. **Accounting → Trial Balance / Income Statement / Balance Sheet / Cash Flow** – formal report
-   layouts with filters, CSV export and print preview.
-7. **Consumer Store / POS → POS Terminal** – add products to the cart, select a member for the 5%
-   member price, tender cash and complete a sale to see the receipt.
-8. **Member Portal** (`/portal`) – the separate self-service experience: dashboard, savings, loans,
-   amortization with simulated payment, loan application wizard, statements, announcements and
-   service requests.
-9. **System Administration → Roles & Permissions** – toggle the permission matrix (demo only).
-10. **Register New Member** – 3-step application wizard.
+### LOFT COOP ERP (`/`, sign-in at `/erp`)
+No real login. Use the top-right **role switcher** (or the `/erp` sign-in screen) to become one of
+9 profiles – Super Administrator, General Manager, Accounting Officer, Loan Officer, Cashier,
+Membership Officer, Inventory Officer, Board Member, Cooperative Member.
+Demo PIN: `1234`.
 
----
+### LOFT MEMBER PORTAL (`/member-portal`)
+Member number + PIN `demo1234`:
 
-## 4. What is included
+| Member no. | Member | Demo situation |
+|---|---|---|
+| `10001` | Maria Elena B. Dela Cruz | Active member with savings and an existing loan |
+| `10002` | Lourdes T. Bacani | Active member with share capital and savings |
+| `10003` | Cristina M. Villanueva | Member with a pending loan application |
 
-- **163 navigable sidebar screens** plus member profile and loan detail pages (164+ distinct screens),
-  across:
-  Dashboards · Membership · Share Capital · Savings & Deposits · Loan Management · Collections ·
-  Accounting & Finance · Procurement · Inventory & Warehouse · Consumer Store/POS · Human Resources ·
-  Fixed Assets · Governance & Compliance · Member Portal · Reports & Analytics · System Administration.
-- **Admin shell** with collapsible/expandable navy sidebar, breadcrumbs, global search (Ctrl+K),
-  notification panel, profile menu, demo-role switcher and DEMO MODE indicators.
-- **Member portal shell** with its own banking-style navigation.
-- **Reusable interaction engine** – every table supports search, filters, sorting, pagination,
-  add/edit forms, record detail drawers, delete confirmation and CSV export.
-- **Live report filters** – the period and branch selectors on every report screen update the demo
-  document, its KPIs, charts, tables, print preview and CSV export in real time (rows with a real
-  branch/date dimension are filtered; other figures use a clearly labeled demo allocation).
-  Dashboard trend charts also respond to the selected period, and the filter state is kept in the URL.
-- **Approval workflows** – approval queue, loan approval dialog, status steppers.
-- **Documents** – printable trial balance, income statement, balance sheet, cash flow, loan
-  portfolio report, statements, payslip, minutes and more, each with print preview.
-- **Charts** on dashboards and module overviews (Recharts).
-- **Presentation tools** – an in-app presentation guide (9-step walkthrough) in the top bar and a
-  Demo Configuration control center (`System Administration → Demo Configuration`) to switch roles,
-  review the seeded dataset, set the default branch and reset the demo.
-- **Role-aware navigation** for 9 demo profiles (Super Administrator, General Manager,
-  Accounting Officer, Loan Officer, Cashier, Membership Officer, Inventory Officer, Board Member,
-  Cooperative Member).
+Each member only sees their own records. Sessions are independent per application.
+
+### LOFT CONSUMER STORE / POS (`/consumer-store`)
+Store PIN `1234`:
+
+| Role | Demo user | Can access |
+|---|---|---|
+| Cashier | Marlon T. Cabrera | Dashboard, POS, Sales, Member purchases, Cash |
+| Store Supervisor | Sheila M. Ramos | + Products, Inventory, Reports |
+| Store Manager | Dennis M. Olario | + Store Administration |
+
+Member-credit sales require supervisor authorization: demo PIN `2468`.
 
 ---
 
-## 5. Project structure
+## 4. Suggested demo flow
+
+1. **ERP** → Executive Overview: KPIs, charts, approvals and role-aware widgets.
+2. **Switch role** (top-right) to Cashier or Board Member to show access changes.
+3. **ERP** → System Administration → **Connected Applications**: app status, users, sync logs,
+   member-portal activity, store activity, access management.
+4. **App switcher** (grid icon, top bar) → **LOFT Member Portal** → sign in as `10001`.
+5. Member Portal → **My Loans** → submit a loan application; see it in the applications list.
+6. Member Portal → **My Payments** → post a loan payment from savings; balances update.
+7. Back to **ERP → Connected Applications** to see the new sync events and loan record.
+8. **App switcher** → **LOFT Consumer Store / POS** → sign in as Cashier → **POS**.
+9. Add products (or scan `PRD-1001`), pick a member, pay cash, complete the sale → receipt;
+   stock decreases. Try a member-credit sale and enter PIN `2468`.
+10. **Cash Management** → close the shift → end-of-day report.
+11. Return to the ERP → inventory and POS sales reflect the new records.
+12. Member Portal → **Documents**, **Notifications**, **Help & Support**.
+
+---
+
+## 5. What is included
+
+### A. LOFT COOP ERP (administration)
+143 navigable sidebar screens across 15 module groups:
+Dashboards · Membership · Share Capital · Savings & Deposits · Loan Management · Collections ·
+Accounting & Finance · Procurement · Inventory & Warehouse · Human Resources · Fixed Assets ·
+Governance & Compliance · Reports & Analytics · System Administration · **Connected Applications**.
+
+Member Portal and Consumer Store/POS were removed from the ERP primary navigation – they are
+standalone products managed through **System Administration → Connected Applications**.
+Legacy back-office POS routes (`/pos/*`) are preserved but unlisted.
+
+### B. LOFT MEMBER PORTAL (standalone)
+Own branding, login and responsive member-first navigation:
+My Dashboard · My Membership · My Share Capital · My Savings & Deposits · My Loans · My Payments ·
+Notifications · Documents · Help & Support · Account Settings.
+
+Includes loan applications, savings deposits, loan payments from savings, profile-update requests,
+support tickets, statements and printable documents.
+
+### C. LOFT CONSUMER STORE / POS (standalone)
+Own branding, login and retail navigation:
+Store Dashboard · Point of Sale · Product Catalog · Sales Management · Inventory ·
+Member Purchases · Cash Management · Reports · Store Administration.
+
+The POS supports product search/scanning, categories, cart quantities, member pricing, manual
+discounts, VAT display, cash and authorized member-credit payments, change computation, checkout,
+receipt generation and live stock deduction.
+
+---
+
+## 6. Shared data architecture
+
+The three applications are separate experiences over **one shared dataset** – no duplicate member or
+product catalogs. `src/store/demoStore.tsx` implements this as a reducer-backed demo service with
+`localStorage` persistence:
+
+- **ERP is authoritative** for member balances, loan approvals and accounting.
+- **Member Portal** reads member data and submits loan applications, payments, deposits and requests.
+- **Consumer Store** reads the shared product catalog and posts sales, stock movements and member credit.
+- Every cross-application action writes a **synchronization log** (and member notifications where relevant).
+- Independent sessions are kept per application (ERP role, member login, store role).
+
+Logical data domains include `core_users`, `members`, `membership_records`, `share_capital`,
+`savings_accounts`, `loan_accounts`, `loan_applications`, `payments`, `products`, `product_categories`,
+`inventory`, `pos_transactions`, `pos_transaction_items`, `cash_drawers`, `cashier_shifts`, `receipts`,
+`application_settings`, `audit_logs` and `synchronization_logs` – shown in the ERP Connected
+Applications screen. In production this would be a real API/database; here it is a typed mock service.
+
+Role-based access: ERP roles (9 profiles), Member Portal (`Member` – own records only), Consumer Store
+(`Cashier`, `Store Supervisor`, `Store Manager`). Cashiers cannot reach ERP finance or cooperative-wide
+member data.
+
+---
+
+## 7. Report filters
+
+Report screens have **live Period and Branch filters** that update the document, KPIs, charts, tables,
+print preview and CSV export. Rows with a real branch/date dimension are filtered; other figures use a
+clearly labeled **demo allocation**. The filter state is kept in the URL, and dashboard trend charts
+also respond to the selected period. Financial statements remain internally balanced.
+
+---
+
+## 8. Project structure
 
 ```
 src/
-  App.tsx                  Router: shell, config pages, custom experiences, portal
-  nav.tsx                  Sidebar navigation tree + role access
-  index.css                Design tokens and Tailwind layer
+  App.tsx                       Router for all three applications
+  nav.tsx                       ERP sidebar tree + role access
+  data/demo.ts                  Central fictional dataset
+  store/demoStore.tsx           Shared reducer, seed data, persistence, selectors
+  lib/format.ts                 ₱ formatting, dates, status tones, CSV
+  lib/reportFilters.ts          Report filter engine
+  lib/role.tsx                  ERP demo role context
   components/
-    AppShell.tsx           Admin shell (sidebar, topbar, search, notifications, role switcher)
-    PortalShell.tsx        Member portal shell
-    ModulePage.tsx         Config-driven page renderer (KPIs, charts, tables, reports, modals)
-    DataTable.tsx          Search/filter/sort/paginate + add/edit/view/delete + CSV
-    Charts.tsx             Recharts wrappers
-    ui.tsx                 Buttons, badges, modal, drawer, tabs, dropdown, toast, KPI cards
-  data/demo.ts             Central fictional dataset (shared by all modules)
-  lib/format.ts            ₱ formatting, dates, status tones, CSV download
-  lib/role.tsx             Demo role context
-  pages/
-    Dashboards.tsx         Five custom dashboards
-    MemberProfile.tsx      Banking-style member profile (8 tabs)
-    LoanDetail.tsx         Loan detail + approval queue
-    PosTerminal.tsx        Interactive POS terminal
-    RolesPermissions.tsx   Permission matrix
-    portal/                Member portal screens
-    *.tsx                  Module page configs (membership, loans, accounting, …)
-scripts/check-routes.mjs   Route coverage QA
+    AppShell.tsx                ERP shell (sidebar, topbar, search, role switcher)
+    AppSwitcher.tsx             ERP application switcher
+    ModulePage.tsx              Config-driven ERP page renderer
+    DataTable.tsx               Table engine (search/filter/sort/CRUD/CSV)
+    Charts.tsx                  Recharts wrappers
+    ui.tsx                      Buttons, badges, modal, drawer, tabs, toast, KPI cards
+  apps/
+    erp/ConnectedApplications.tsx
+    erp/ErpLogin.tsx
+    member/MemberApp.tsx        Member login, shell, dashboard, membership, shares, savings
+    member/MemberPages.tsx      Member loans, payments, notifications, documents, support, settings
+    store/StoreApp.tsx          Store login, shell, dashboard, catalog, sales, inventory, members, cash, reports, admin
+    store/StorePos.tsx          POS terminal
+    shared/LoginLayout.tsx      Shared branded login layout
+  pages/                        ERP module screen configs + custom ERP experiences
+scripts/
+  check-routes.mjs  smoke.mjs  smoke-entry.tsx  filter-check.mjs  integration-check.mjs  make-standalone.mjs
 ```
 
 ---
 
-## 6. Demo data & limitations
+## 9. Demo data & limitations
 
-- All names, members, balances, suppliers, products and transactions are **fictional sample data**
-  defined in `src/data/demo.ts`.
-- Financial statements are **demo documents** – not audited statements, official BIR documents or
-  valid receipts.
-- Actions such as approving a loan, posting a payment, sending a request or saving a record only
-  change the local browser session and show a confirmation. Nothing is sent anywhere.
-- No login is required. The role switcher is the presentation control for access-based views.
-- Screens are responsive (desktop, tablet, mobile drawer navigation), but the ERP is designed for
-  desktop presentation first.
+- All names, balances, sales, products and transactions are **fictional sample data**.
+- Financial statements, receipts, statements and certificates are **demo documents** – not audited
+  statements, official BIR documents or valid receipts.
+- Domain actions (approve, post, void, pay, sync) update the local demo session and show confirmations.
+  Nothing is sent to a server or to GitHub from the UI.
+- Data persists in the browser via `localStorage`; use the Demo Configuration screen or clear storage
+  to reset.
 
 ---
 
-## 7. Credits
+## 10. Credits
 
-**LOFT COOP ERP** – demo frontend build.
-Product of **The Loft I.T. Solutions** · San Fernando City, La Union, Philippines.
+**LOFT COOP ERP Ecosystem** – frontend demonstration for **The Loft I.T. Solutions**,
+San Fernando City, La Union, Philippines.

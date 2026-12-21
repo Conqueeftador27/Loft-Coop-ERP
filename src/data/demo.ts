@@ -172,6 +172,16 @@ export const PRODUCTS: Product[] = [
   { code: 'PRD-1010', name: 'Face Mask (box of 50)', category: 'Health', warehouse: 'Bauang Warehouse', stock: 18, reorder: 25, unit: 'box', cost: 90, price: 120, status: 'Low Stock' },
   { code: 'PRD-1011', name: 'LED Bulb 9W', category: 'Hardware', warehouse: 'Main Warehouse', stock: 74, reorder: 30, unit: 'pc', cost: 85, price: 120, status: 'In Stock' },
   { code: 'PRD-1012', name: 'Dishwashing Liquid 500ml', category: 'Household', warehouse: 'Agoo Warehouse', stock: 65, reorder: 30, unit: 'bottle', cost: 45, price: 62, status: 'In Stock' },
+  { code: 'PRD-1013', name: 'Fresh Milk 1L', category: 'Beverages', warehouse: 'Main Warehouse', stock: 48, reorder: 20, unit: 'bottle', cost: 95, price: 120, status: 'In Stock' },
+  { code: 'PRD-1014', name: 'Instant Noodles (pack)', category: 'Grocery', warehouse: 'Main Warehouse', stock: 240, reorder: 100, unit: 'pack', cost: 12, price: 18, status: 'In Stock' },
+  { code: 'PRD-1015', name: 'White Sugar 1kg', category: 'Grocery', warehouse: 'Agoo Warehouse', stock: 90, reorder: 40, unit: 'kg', cost: 70, price: 88, status: 'In Stock' },
+  { code: 'PRD-1016', name: 'Shampoo 180ml', category: 'Personal care', warehouse: 'Main Warehouse', stock: 36, reorder: 20, unit: 'bottle', cost: 110, price: 145, status: 'In Stock' },
+  { code: 'PRD-1017', name: 'Toothpaste 100g', category: 'Personal care', warehouse: 'Main Warehouse', stock: 54, reorder: 25, unit: 'tube', cost: 65, price: 85, status: 'In Stock' },
+  { code: 'PRD-1018', name: 'Soy Sauce 385ml', category: 'Grocery', warehouse: 'Main Warehouse', stock: 72, reorder: 30, unit: 'bottle', cost: 38, price: 52, status: 'In Stock' },
+  { code: 'PRD-1019', name: 'Laundry Bar 380g', category: 'Household', warehouse: 'Bauang Warehouse', stock: 110, reorder: 40, unit: 'bar', cost: 28, price: 38, status: 'In Stock' },
+  { code: 'PRD-1020', name: 'Assorted Biscuits', category: 'Grocery', warehouse: 'Main Warehouse', stock: 160, reorder: 60, unit: 'pack', cost: 25, price: 35, status: 'In Stock' },
+  { code: 'PRD-1021', name: 'Canned Tuna 155g', category: 'Grocery', warehouse: 'Main Warehouse', stock: 130, reorder: 50, unit: 'can', cost: 32, price: 45, status: 'In Stock' },
+  { code: 'PRD-1022', name: 'Eggs (tray of 30)', category: 'Grocery', warehouse: 'Agoo Warehouse', stock: 26, reorder: 15, unit: 'tray', cost: 210, price: 250, status: 'In Stock' },
 ]
 
 export const PURCHASE_ORDERS = [

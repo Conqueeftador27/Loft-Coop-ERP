@@ -4,9 +4,9 @@ import { renderToString } from 'react-dom/server'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ModulePage } from '../src/components/ModulePage'
 import { AppShell } from '../src/components/AppShell'
-import { PortalShell } from '../src/components/PortalShell'
 import { ToastProvider } from '../src/components/ui'
 import { RoleProvider } from '../src/lib/role'
+import { DemoProvider, STORE_USERS } from '../src/store/demoStore'
 import { MODULE_PAGES } from '../src/pages/registry'
 import { MemberProfile } from '../src/pages/MemberProfile'
 import { ApprovalQueue, LoanDetail } from '../src/pages/LoanDetail'
@@ -14,26 +14,18 @@ import { PosTerminal } from '../src/pages/PosTerminal'
 import { RolesPermissions } from '../src/pages/RolesPermissions'
 import { DemoConfiguration } from '../src/pages/DemoConfiguration'
 import { BranchDashboard, ExecutiveDashboard, FinancialDashboard, LoanPortfolioDashboard, MembershipDashboard } from '../src/pages/Dashboards'
-import { PortalDashboard, PortalProfile, PortalSavings, PortalShareCapital } from '../src/pages/portal/PortalHome'
-import { PortalAmortization, PortalAnnouncements, PortalLoanApplication, PortalLoans, PortalPayments, PortalServiceRequests, PortalStatements, PortalTransactions } from '../src/pages/portal/PortalServices'
+import { MemberDashboard, MemberLayout, MemberLogin, MemberMembership, MemberSavings, MemberShareCapital } from '../src/apps/member/MemberApp'
+import { MemberDocuments, MemberLoans, MemberNotifications, MemberPayments, MemberSettings, MemberSupport } from '../src/apps/member/MemberPages'
+import { StoreAdmin, StoreCash, StoreDashboard, StoreInventory, StoreLayout, StoreLogin, StoreMembers, StoreProducts, StoreReports, StoreSales } from '../src/apps/store/StoreApp'
+import { StorePos } from '../src/apps/store/StorePos'
+import { ErpLogin } from '../src/apps/erp/ErpLogin'
+import { ConnectedApplications } from '../src/apps/erp/ConnectedApplications'
 
-const wrap = (path: string, element: React.ReactNode) => (
-  <MemoryRouter initialEntries={[path]}>
-    <RoleProvider>
-      <ToastProvider>{element}</ToastProvider>
-    </RoleProvider>
-  </MemoryRouter>
-)
-
-const portalWrap = (path: string, element: React.ReactNode) => (
+const wrap = (path: string, element: React.ReactNode, initial?: Record<string, unknown>) => (
   <MemoryRouter initialEntries={[path]}>
     <RoleProvider>
       <ToastProvider>
-        <Routes>
-          <Route path="/portal" element={<PortalShell />}>
-            <Route path="*" element={element} />
-          </Route>
-        </Routes>
+        <DemoProvider initial={initial as never}>{element}</DemoProvider>
       </ToastProvider>
     </RoleProvider>
   </MemoryRouter>
@@ -43,15 +35,20 @@ const shellWrap = (
   <MemoryRouter initialEntries={['/dashboard/executive']}>
     <RoleProvider>
       <ToastProvider>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route path="/dashboard/executive" element={<div>shell child</div>} />
-          </Route>
-        </Routes>
+        <DemoProvider>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/dashboard/executive" element={<div>shell child</div>} />
+            </Route>
+          </Routes>
+        </DemoProvider>
       </ToastProvider>
     </RoleProvider>
   </MemoryRouter>
 )
+
+const MEMBER_SESSION = { memberSessionId: 'M-2016-0001' }
+const STORE_SESSION = { storeSession: STORE_USERS[2] }
 
 export async function run() {
   const results: { name: string; ok: boolean; error?: string }[] = []
@@ -60,10 +57,11 @@ export async function run() {
       const html = renderToString(element)
       results.push({ name, ok: html.length > 0 })
     } catch (e) {
-      results.push({ name, ok: false, error: e instanceof Error ? `${e.message}` : String(e) })
+      results.push({ name, ok: false, error: e instanceof Error ? e.message : String(e) })
     }
   }
 
+  // ---- ERP ----
   test('AppShell + Executive route', shellWrap)
   for (const d of [['ExecutiveDashboard', <ExecutiveDashboard />, '/dashboard/executive'], ['FinancialDashboard', <FinancialDashboard />, '/dashboard/financial'], ['MembershipDashboard', <MembershipDashboard />, '/dashboard/membership'], ['LoanPortfolioDashboard', <LoanPortfolioDashboard />, '/dashboard/loans'], ['BranchDashboard', <BranchDashboard />, '/dashboard/branches']] as const) {
     test(d[0], wrap(d[2], d[1]))
@@ -71,33 +69,39 @@ export async function run() {
   test('MemberProfile', wrap('/membership/members/M-2016-0001', <Routes><Route path="/membership/members/:id" element={<MemberProfile />} /></Routes>))
   test('LoanDetail', wrap('/loans/applications/LN-2025-0418', <Routes><Route path="/loans/applications/:id" element={<LoanDetail />} /></Routes>))
   test('ApprovalQueue', wrap('/loans/approvals', <ApprovalQueue />))
-  test('PosTerminal', wrap('/pos/terminal', <PosTerminal />))
+  test('Legacy POS terminal', wrap('/pos/terminal', <PosTerminal />))
   test('RolesPermissions', wrap('/admin/roles', <RolesPermissions />))
   test('DemoConfiguration', wrap('/admin/demo', <DemoConfiguration />))
+  test('ConnectedApplications', wrap('/admin/connected-apps', <ConnectedApplications />))
+  test('ErpLogin', wrap('/erp', <ErpLogin />))
 
-  for (const [name, el, path] of [
-    ['PortalDashboard', <PortalDashboard />, '/portal'],
-    ['PortalProfile', <PortalProfile />, '/portal/profile'],
-    ['PortalShareCapital', <PortalShareCapital />, '/portal/share-capital'],
-    ['PortalSavings', <PortalSavings />, '/portal/savings'],
-    ['PortalLoans', <PortalLoans />, '/portal/loans'],
-    ['PortalAmortization', <PortalAmortization />, '/portal/amortization'],
-    ['PortalTransactions', <PortalTransactions />, '/portal/transactions'],
-    ['PortalLoanApplication', <PortalLoanApplication />, '/portal/loan-application'],
-    ['PortalPayments', <PortalPayments />, '/portal/payments'],
-    ['PortalStatements', <PortalStatements />, '/portal/statements'],
-    ['PortalAnnouncements', <PortalAnnouncements />, '/portal/announcements'],
-    ['PortalServiceRequests', <PortalServiceRequests />, '/portal/service-requests'],
+  // ---- Member Portal ----
+  test('MemberLogin', wrap('/member-portal/login', <MemberLogin />))
+  test('MemberLayout + Dashboard', wrap('/member-portal', <Routes><Route path="/member-portal" element={<MemberLayout />}><Route index element={<MemberDashboard />} /></Route></Routes>, MEMBER_SESSION))
+  for (const [name, el] of [
+    ['MemberMembership', <MemberMembership />], ['MemberShareCapital', <MemberShareCapital />], ['MemberSavings', <MemberSavings />],
+    ['MemberLoans', <MemberLoans />], ['MemberPayments', <MemberPayments />], ['MemberNotifications', <MemberNotifications />],
+    ['MemberDocuments', <MemberDocuments />], ['MemberSupport', <MemberSupport />], ['MemberSettings', <MemberSettings />],
   ] as const) {
-    test(name, portalWrap(path, el))
+    test(name, wrap('/member-portal', el, MEMBER_SESSION))
   }
 
-  // Every config-driven module page
+  // ---- Consumer Store / POS ----
+  test('StoreLogin', wrap('/consumer-store/login', <StoreLogin />))
+  test('StoreLayout + Dashboard', wrap('/consumer-store', <Routes><Route path="/consumer-store" element={<StoreLayout />}><Route index element={<StoreDashboard />} /></Route></Routes>, STORE_SESSION))
+  for (const [name, el] of [
+    ['StorePos', <StorePos />], ['StoreProducts', <StoreProducts />], ['StoreSales', <StoreSales />], ['StoreInventory', <StoreInventory />],
+    ['StoreMembers', <StoreMembers />], ['StoreCash', <StoreCash />], ['StoreReports', <StoreReports />], ['StoreAdmin', <StoreAdmin />],
+  ] as const) {
+    test(name, wrap('/consumer-store', el, STORE_SESSION))
+  }
+
+  // ---- Every config-driven module page ----
   for (const p of MODULE_PAGES) {
     test(`ModulePage · ${p.group} · ${p.title}`, wrap(p.path, <ModulePage config={p} />))
   }
 
-  // Filter integration: the rendered report page must reflect the URL filter
+  // ---- Filter integration: the rendered report page must reflect the URL filter ----
   try {
     const tb = MODULE_PAGES.find((p) => p.path === '/accounting/trial-balance')!
     const html = renderToString(wrap('/accounting/trial-balance?period=2025-11&branch=BR2', <ModulePage config={tb} />))

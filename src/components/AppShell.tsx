@@ -22,6 +22,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { COOP, DEMO_ROLES, MEMBERS } from '../data/demo'
 import { canAccessGroup, findNavItem, HOME_BY_ROLE, visibleGroups } from '../nav'
 import { useRole } from '../lib/role'
+import { AppSwitcher } from './AppSwitcher'
 import { Avatar, Badge, Button, DemoTag, Dropdown, MenuItem, Modal, useToast } from './ui'
 
 const NOTIFICATIONS = [
@@ -38,10 +39,11 @@ const DEMO_TOUR: { title: string; desc: string; path: string | null }[] = [
   { title: 'Member Directory → Member Profile', desc: 'Search members, then open a banking-style 8-tab member profile.', path: '/membership/directory' },
   { title: 'Loan Applications → Loan Details', desc: 'Approval stepper, credit evaluation, amortization schedule and printable statement.', path: '/loans/applications' },
   { title: 'Approval Queue', desc: 'Approve or reject workflow items; the queue updates live.', path: '/loans/approvals' },
-  { title: 'POS Terminal', desc: 'Ring up a sale, apply member pricing and complete a demo receipt.', path: '/pos/terminal' },
-  { title: 'Accounting Statements', desc: 'Trial balance, income statement, balance sheet and cash flow with print preview.', path: '/accounting/balance-sheet' },
+  { title: 'Connected Applications', desc: 'Status, users, synchronization logs and access for the two standalone apps.', path: '/admin/connected-apps' },
+  { title: 'LOFT Member Portal', desc: 'Standalone member app: dashboard, savings, loans, payments and documents.', path: '/member-portal' },
+  { title: 'LOFT Consumer Store / POS', desc: 'Standalone retail app: ring up a sale, member credit and cash management.', path: '/consumer-store' },
+  { title: 'Accounting Statements', desc: 'Trial balance, income statement, balance sheet and cash flow with live report filters.', path: '/accounting/balance-sheet' },
   { title: 'Reports & Analytics', desc: 'Executive and module reports with charts and printable documents.', path: '/reports' },
-  { title: 'Member Portal', desc: 'The separate self-service experience: savings, loans, statements and service requests.', path: '/portal' },
 ]
 
 export function AppShell() {
@@ -265,6 +267,8 @@ export function AppShell() {
 
               <DemoTag label="DEMO MODE" />
 
+              <AppSwitcher />
+
               <button onClick={() => setGuideOpen(true)} className="hidden rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 sm:block" aria-label="Presentation guide" title="Presentation guide">
                 <CircleHelp size={17} />
               </button>
@@ -379,9 +383,9 @@ export function AppShell() {
                       <p className="mt-1 text-[9.5px] text-slate-400">Scope: {role.scope}</p>
                     </div>
                     <div className="py-1">
-                      <MenuItem icon={<UserCircle2 size={13} />} onClick={() => { navigate('/portal/profile'); close() }}>Member profile</MenuItem>
+                      <MenuItem icon={<UserCircle2 size={13} />} onClick={() => { navigate('/member-portal/membership'); close() }}>Member profile</MenuItem>
                       <MenuItem icon={<Settings size={13} />} onClick={() => { navigate('/admin/settings'); close() }}>System settings</MenuItem>
-                      <MenuItem icon={<ExternalLink size={13} />} onClick={() => { navigate('/portal'); close() }}>Open member portal</MenuItem>
+                      <MenuItem icon={<ExternalLink size={13} />} onClick={() => { navigate('/member-portal'); close() }}>Open member portal</MenuItem>
                       <MenuItem icon={<CircleHelp size={13} />} onClick={() => { toast({ tone: 'info', title: 'Help center', message: 'Demo build · contact The Loft I.T. Solutions for support.' }); close() }}>Help & support</MenuItem>
                       <MenuItem danger icon={<LogOut size={13} />} onClick={() => { toast({ tone: 'warning', title: 'Sign out (demo)', message: 'Authentication is not enabled in this presentation build.' }); close() }}>Sign out</MenuItem>
                     </div>

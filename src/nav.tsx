@@ -16,10 +16,8 @@ import {
   ScanLine,
   Settings2,
   ShieldCheck,
-  Store,
   UserRound,
   Users,
-  Wallet,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -196,23 +194,6 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    id: 'pos',
-    label: 'Consumer Store / POS',
-    icon: Store,
-    roles: ['super-admin', 'gm', 'cashier', 'inventory'],
-    items: [
-      { label: 'POS Terminal', path: '/pos/terminal' },
-      { label: 'Product Catalog', path: '/pos/products' },
-      { label: 'Sales Transactions', path: '/pos/sales' },
-      { label: 'Returns & Refunds', path: '/pos/returns' },
-      { label: 'Discounts', path: '/pos/discounts' },
-      { label: 'Member Pricing', path: '/pos/member-pricing' },
-      { label: 'Cashier Shifts', path: '/pos/shifts' },
-      { label: 'Daily Sales', path: '/pos/daily' },
-      { label: 'Sales Reports', path: '/pos/reports' },
-    ],
-  },
-  {
     id: 'hr',
     label: 'Human Resources',
     icon: UserRound,
@@ -263,26 +244,6 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    id: 'portal',
-    label: 'Member Portal',
-    icon: Wallet,
-    roles: [...ALL_ADMIN, 'member'],
-    items: [
-      { label: 'Member Dashboard', path: '/portal' },
-      { label: 'My Profile', path: '/portal/profile' },
-      { label: 'My Share Capital', path: '/portal/share-capital' },
-      { label: 'My Savings', path: '/portal/savings' },
-      { label: 'My Loans', path: '/portal/loans' },
-      { label: 'My Amortization', path: '/portal/amortization' },
-      { label: 'My Transactions', path: '/portal/transactions' },
-      { label: 'Loan Application', path: '/portal/loan-application' },
-      { label: 'Payment History', path: '/portal/payments' },
-      { label: 'Statements', path: '/portal/statements' },
-      { label: 'Announcements', path: '/portal/announcements' },
-      { label: 'Service Requests', path: '/portal/service-requests' },
-    ],
-  },
-  {
     id: 'reports',
     label: 'Reports & Analytics',
     icon: BarChart3,
@@ -310,6 +271,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'User Accounts', path: '/admin/users' },
       { label: 'Roles & Permissions', path: '/admin/roles' },
+      { label: 'Connected Applications', path: '/admin/connected-apps' },
       { label: 'Branch Management', path: '/admin/branches' },
       { label: 'Department Management', path: '/admin/departments' },
       { label: 'Approval Workflows', path: '/admin/workflows' },
@@ -343,7 +305,7 @@ export const HOME_BY_ROLE: Record<string, string> = {
   membership: '/membership/directory',
   inventory: '/inventory',
   board: '/governance/board',
-  member: '/portal',
+  member: '/member-portal',
 }
 
 export const ERP_ICON = Gauge
