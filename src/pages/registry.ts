@@ -18,7 +18,7 @@ export const MODULE_PAGES: PageConfig[] = [
   ...MEMBERSHIP_PAGES.filter((p) => p.path !== '/membership/transactions'),
   ...SHARES_PAGES,
   ...SAVINGS_PAGES,
-  ...LOAN_PAGES,
+  ...LOAN_PAGES.filter((p) => p.path !== '/loans/applications'),
   ...COLLECTIONS_PAGES,
   ...ACCOUNTING_PAGES,
   ...PROCUREMENT_PAGES,

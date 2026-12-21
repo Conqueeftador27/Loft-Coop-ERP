@@ -24,7 +24,7 @@ const USER_ROWS = DEMO_ROLES.map((r) => {
 })
 
 const USER_TABLE = table(
-  [col.id('Account ID'), col.member('person', 'User'), col.text('email', 'Email'), col.text('role', 'Role'), col.text('branch', 'Branch'), col.text('lastLogin', 'Last login'), col.status()],
+  [col.id('Account ID'), col.member('User', 'person'), col.text('email', 'Email'), col.text('role', 'Role'), col.text('branch', 'Branch'), col.text('lastLogin', 'Last login'), col.status()],
   USER_ROWS,
   {
     addLabel: 'Invite User',

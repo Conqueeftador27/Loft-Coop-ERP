@@ -80,6 +80,7 @@ export type Loan = {
   disbursement: string
   branch: string
   purpose: string
+  origin?: 'ERP' | 'Member Portal'
 }
 
 export const LOANS: Loan[] = [

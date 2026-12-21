@@ -13,6 +13,7 @@ import { StorePos } from './apps/store/StorePos'
 import { ApprovalQueue, LoanDetail } from './pages/LoanDetail'
 import { MemberProfile } from './pages/MemberProfile'
 import { MemberTransactions } from './pages/MemberTransactions'
+import { LoanApplications } from './pages/LoanApplications'
 import { RolesPermissions } from './pages/RolesPermissions'
 import { DemoConfiguration } from './pages/DemoConfiguration'
 import { PosTerminal } from './pages/PosTerminal'
@@ -60,6 +61,7 @@ export default function App() {
                 <Route path="/membership/members/:id" element={<MemberProfile />} />
                 <Route path="/membership/transactions" element={<MemberTransactions />} />
                 <Route path="/loans/applications/:id" element={<LoanDetail />} />
+                <Route path="/loans/applications" element={<LoanApplications />} />
                 <Route path="/loans/approvals" element={<ApprovalQueue />} />
                 <Route path="/pos/terminal" element={<PosTerminal />} />
                 <Route path="/admin/roles" element={<RolesPermissions />} />

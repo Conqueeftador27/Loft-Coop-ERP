@@ -23,7 +23,7 @@ export const col = {
   id: (label = 'Reference'): Column => ({ key: 'id', label, type: 'mono' }),
   text: (key: string, label: string, opts: Partial<Column> = {}): Column => ({ key, label, ...opts }),
   status: (key = 'status', label = 'Status'): Column => ({ key, label, type: 'status' }),
-  member: (key = 'member', label = 'Member'): Column => ({ key, label, type: 'member' }),
+  member: (label = 'Member', key = 'member'): Column => ({ key, label, type: 'member' }),
   money: (key: string, label: string): Column => ({ key, label, type: 'money', align: 'right' }),
   number: (key: string, label: string): Column => ({ key, label, type: 'number', align: 'right' }),
   date: (key: string, label: string): Column => ({ key, label, type: 'date' }),

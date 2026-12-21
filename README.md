@@ -63,7 +63,7 @@ npm run check:filters      # report filter engine (factors, dimensions, balanced
 npm run check:integration  # cross-application workflows on the shared demo store
 ```
 
-Expected: **178/178 screens rendered**, **19/19 filter checks**, **22/22 integration checks**.
+Expected: **179/179 screens rendered**, **19/19 filter checks**, **23/23 integration checks**.
 
 ---
 
@@ -164,6 +164,8 @@ product catalogs. `src/store/demoStore.tsx` implements this as a reducer-backed 
   every Member Portal payment/deposit/application and every Consumer Store member purchase with the
   source application, reference, amount and member link. The member profile's Transaction History tab
   reads the same ledger.
+- **ERP → Loans → Loan Applications** is live too: applications submitted from the Member Portal appear
+  in the list with a **Source** column, and open in the same loan detail, amortization and approval views.
 
 Logical data domains include `core_users`, `members`, `membership_records`, `share_capital`,
 `savings_accounts`, `loan_accounts`, `loan_applications`, `payments`, `products`, `product_categories`,

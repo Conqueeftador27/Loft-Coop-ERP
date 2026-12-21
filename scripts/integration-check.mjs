@@ -49,10 +49,11 @@ try {
     id: 'LN-TEST-001', member: member.name, memberId: member.id, product: 'Regular Loan',
     principal: 50000, balance: 0, rate: 12, term: 24, amortization: 2353.67,
     applied: '2025-12-19', released: null, status: 'Submitted', approval: 'Pending',
-    disbursement: 'Not yet', branch: member.branch, purpose: 'Integration test',
+    disbursement: 'Not yet', branch: member.branch, purpose: 'Integration test', origin: 'Member Portal',
   }
   s = store.demoReducer(s, { type: 'SUBMIT_LOAN', loan, memberId: member.id })
   assert(s.loans.length === loanCount + 1 && s.loans[0].id === 'LN-TEST-001', 'portal loan application appears in the shared loan records')
+  assert(s.loans[0].origin === 'Member Portal', 'portal application is tagged as originating from the Member Portal')
   assert(s.syncLogs[0].source === 'Member Portal', 'loan application logs a Member Portal sync event')
   assert(s.notifications.some((n) => n.memberId === member.id && n.type === 'Loan'), 'member receives a loan notification')
 

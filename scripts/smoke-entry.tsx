@@ -10,6 +10,7 @@ import { DemoProvider, STORE_USERS } from '../src/store/demoStore'
 import { MODULE_PAGES } from '../src/pages/registry'
 import { MemberProfile } from '../src/pages/MemberProfile'
 import { MemberTransactions } from '../src/pages/MemberTransactions'
+import { LoanApplications } from '../src/pages/LoanApplications'
 import { ApprovalQueue, LoanDetail } from '../src/pages/LoanDetail'
 import { PosTerminal } from '../src/pages/PosTerminal'
 import { RolesPermissions } from '../src/pages/RolesPermissions'
@@ -69,6 +70,7 @@ export async function run() {
   }
   test('MemberProfile', wrap('/membership/members/M-2016-0001', <Routes><Route path="/membership/members/:id" element={<MemberProfile />} /></Routes>))
   test('MemberTransactions (live shared ledger)', wrap('/membership/transactions', <MemberTransactions />))
+  test('LoanApplications (live shared loans)', wrap('/loans/applications', <LoanApplications />))
   test('LoanDetail', wrap('/loans/applications/LN-2025-0418', <Routes><Route path="/loans/applications/:id" element={<LoanDetail />} /></Routes>))
   test('ApprovalQueue', wrap('/loans/approvals', <ApprovalQueue />))
   test('Legacy POS terminal', wrap('/pos/terminal', <PosTerminal />))
@@ -112,6 +114,17 @@ export async function run() {
     results.push({ name: 'Filter UI · trial balance (BR2 · Nov 2025)', ok: missing.length === 0, error: missing.length ? `missing from rendered output: ${missing.join(', ')}` : undefined })
   } catch (e) {
     results.push({ name: 'Filter UI · trial balance (BR2 · Nov 2025)', ok: false, error: e instanceof Error ? e.message : String(e) })
+  }
+
+  // ---- Member column content check ----
+  try {
+    const payments = MODULE_PAGES.find((p) => p.path === '/loans/payments')!
+    const html = renderToString(wrap('/loans/payments', <ModulePage config={payments} />))
+    const idx = html.indexOf('OR-448201')
+    const snippet = idx >= 0 ? html.slice(idx, idx + 900) : 'row OR-448201 not found in output'
+    results.push({ name: 'DataTable member column renders names', ok: html.includes('Maria Elena B. Dela Cruz'), error: `member name missing. Snippet: ${snippet.slice(0, 700)}` })
+  } catch (e) {
+    results.push({ name: 'DataTable member column renders names', ok: false, error: e instanceof Error ? e.message : String(e) })
   }
 
   return results

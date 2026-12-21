@@ -140,7 +140,7 @@ export const HR_PAGES: PageConfig[] = [
       kpi('Monthly basic pay', '₱424,000', '+3.4% vs 2025', 'Excludes allowances', 'default', 'up'),
     ],
     table: table(
-      [col.id('Employee ID'), col.member('name', 'Employee'), col.text('position', 'Position'), col.text('department', 'Department'), col.text('branch', 'Branch'), col.date('hired', 'Date hired'), col.money('salary', 'Monthly salary'), col.status('status', 'Employment status')],
+      [col.id('Employee ID'), col.member('Employee', 'name'), col.text('position', 'Position'), col.text('department', 'Department'), col.text('branch', 'Branch'), col.date('hired', 'Date hired'), col.money('salary', 'Monthly salary'), col.status('status', 'Employment status')],
       EMPLOYEES,
       {
         addLabel: 'Add Employee',
@@ -220,7 +220,7 @@ export const HR_PAGES: PageConfig[] = [
       kpi('Overtime hours', '4.35', 'For payroll add-on', 'Four employees with OT', 'default'),
     ],
     table: table(
-      [col.id('Log ID'), col.member('name', 'Employee'), col.text('position', 'Position'), col.text('branch', 'Branch'), col.text('timeIn', 'Time in'), col.text('timeOut', 'Time out'), col.number('hours', 'Hours'), col.number('overtime', 'Overtime'), col.status()],
+      [col.id('Log ID'), col.member('Employee', 'name'), col.text('position', 'Position'), col.text('branch', 'Branch'), col.text('timeIn', 'Time in'), col.text('timeOut', 'Time out'), col.number('hours', 'Hours'), col.number('overtime', 'Overtime'), col.status()],
       ATTENDANCE_ROWS,
       {
         addLabel: 'Log Attendance',
@@ -249,7 +249,7 @@ export const HR_PAGES: PageConfig[] = [
       kpi('Average days per request', '2.1', '8 sample requests', 'December 2026', 'default'),
     ],
     table: table(
-      [col.id('Request no.'), col.member('name', 'Employee'), col.text('department', 'Department'), col.text('type', 'Leave type'), col.date('from', 'From'), col.date('to', 'To'), col.number('days', 'Days'), col.text('reason', 'Reason'), col.text('approver', 'Approver'), col.status()],
+      [col.id('Request no.'), col.member('Employee', 'name'), col.text('department', 'Department'), col.text('type', 'Leave type'), col.date('from', 'From'), col.date('to', 'To'), col.number('days', 'Days'), col.text('reason', 'Reason'), col.text('approver', 'Approver'), col.status()],
       LEAVE_ROWS,
       {
         addLabel: 'File Leave Request',
@@ -349,7 +349,7 @@ export const HR_PAGES: PageConfig[] = [
       signatures: ['Grace L. Aquino · HR Officer', 'Arnel P. Bautista · Accounting Head', 'Rebecca V. Tolentino · General Manager'],
     },
     table: table(
-      [col.id('Employee ID'), col.member('name', 'Employee'), col.text('position', 'Position'), col.money('gross', 'Gross pay'), col.money('sss', 'SSS'), col.money('philhealth', 'PhilHealth'), col.money('pagibig', 'Pag-IBIG'), col.money('tax', 'Withholding tax'), col.money('loan', 'Loan amortization'), col.money('net', 'Net pay'), col.status()],
+      [col.id('Employee ID'), col.member('Employee', 'name'), col.text('position', 'Position'), col.money('gross', 'Gross pay'), col.money('sss', 'SSS'), col.money('philhealth', 'PhilHealth'), col.money('pagibig', 'Pag-IBIG'), col.money('tax', 'Withholding tax'), col.money('loan', 'Loan amortization'), col.money('net', 'Net pay'), col.status()],
       PAYROLL_ROWS,
       {
         addLabel: 'Run Payroll',
@@ -392,7 +392,7 @@ export const HR_PAGES: PageConfig[] = [
       kpi('Repaid this year', '₱86,400', 'Two fully paid loans', 'Principal and interest', 'positive', 'up'),
     ],
     table: table(
-      [col.id('Loan no.'), col.member('name', 'Employee'), col.text('loanType', 'Loan type'), col.text('branch', 'Branch'), col.money('principal', 'Principal'), col.money('balance', 'Balance'), col.money('amortization', 'Amortization'), col.number('term', 'Term (mos.)'), col.date('released', 'Released'), col.status()],
+      [col.id('Loan no.'), col.member('Employee', 'name'), col.text('loanType', 'Loan type'), col.text('branch', 'Branch'), col.money('principal', 'Principal'), col.money('balance', 'Balance'), col.money('amortization', 'Amortization'), col.number('term', 'Term (mos.)'), col.date('released', 'Released'), col.status()],
       EMP_LOANS,
       {
         addLabel: 'New Loan Application',
@@ -461,7 +461,7 @@ export const HR_PAGES: PageConfig[] = [
       signatures: ['Arnel P. Bautista · Accounting Head', 'Grace L. Aquino · HR Officer', 'Rebecca V. Tolentino · General Manager'],
     },
     table: table(
-      [col.id('Payslip no.'), col.member('name', 'Employee'), col.text('department', 'Department'), col.text('period', 'Period'), col.money('gross', 'Gross pay'), col.money('deductions', 'Deductions'), col.money('net', 'Net pay'), col.date('released', 'Released'), col.status()],
+      [col.id('Payslip no.'), col.member('Employee', 'name'), col.text('department', 'Department'), col.text('period', 'Period'), col.money('gross', 'Gross pay'), col.money('deductions', 'Deductions'), col.money('net', 'Net pay'), col.date('released', 'Released'), col.status()],
       PAYSLIP_ROWS,
       {
         addLabel: 'Generate Payslips',

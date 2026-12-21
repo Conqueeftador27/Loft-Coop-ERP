@@ -20,7 +20,8 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Avatar, Badge, Button, ConfirmDialog, Field, InfoRow, Modal, Progress, Tabs, useToast } from '../components/ui'
 import { PageHeader } from '../components/ModulePage'
-import { APPROVALS, COOP, LOANS, MEMBERS } from '../data/demo'
+import { APPROVALS, COOP } from '../data/demo'
+import { useDemo } from '../store/demoStore'
 import { peso, shortDate } from '../lib/format'
 
 const addMonths = (iso: string, months: number) => {
@@ -32,8 +33,9 @@ const addMonths = (iso: string, months: number) => {
 export function LoanDetail() {
   const { id } = useParams()
   const toast = useToast()
-  const loan = LOANS.find((l) => l.id === id) ?? LOANS[0]
-  const member = MEMBERS.find((m) => m.id === loan.memberId) ?? MEMBERS[0]
+  const { state } = useDemo()
+  const loan = state.loans.find((l) => l.id === id) ?? state.loans[0]
+  const member = state.members.find((m) => m.id === loan.memberId) ?? state.members[0]
   const [approval, setApproval] = useState(loan.approval)
   const [decision, setDecision] = useState<'approve' | 'reject' | null>(null)
   const [payOpen, setPayOpen] = useState(false)

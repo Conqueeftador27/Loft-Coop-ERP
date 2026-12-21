@@ -342,7 +342,7 @@ export const SHARES_PAGES: PageConfig[] = [
       kpi('Rejected or withdrawn', '1', 'Incomplete requirements', 'This year', 'danger', 'down'),
     ],
     table: table(
-      [col.id('Transfer no.'), col.member('fromMember', 'From member'), col.member('toMember', 'To member'), col.number('certificates', 'Certificates'), col.money('amount', 'Transfer value'), col.date('date', 'Requested'), col.text('reason', 'Reason'), col.status('status', 'Approval')],
+      [col.id('Transfer no.'), col.member('From member', 'fromMember'), col.member('To member', 'toMember'), col.number('certificates', 'Certificates'), col.money('amount', 'Transfer value'), col.date('date', 'Requested'), col.text('reason', 'Reason'), col.status('status', 'Approval')],
       [
         { id: 'ST-2025-0042', fromMember: 'Lourdes T. Bacani', toMember: 'Maria Elena B. Dela Cruz', certificates: 2, amount: 96_000, date: '2025-12-02', reason: 'Estate planning', status: 'For Approval' },
         { id: 'ST-2025-0041', fromMember: 'Juan P. Santos', toMember: 'Emmanuel D. Padilla', certificates: 1, amount: 32_000, date: '2025-11-28', reason: 'Capital reallocation', status: 'Approved' },

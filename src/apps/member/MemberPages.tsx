@@ -82,6 +82,7 @@ export function MemberLoans() {
         disbursement: 'Not yet',
         branch: member.branch,
         purpose,
+        origin: 'Member Portal',
       },
     })
     toast({ tone: 'success', title: 'Loan application submitted', message: 'You will be notified after credit investigation (demo).' })
