@@ -119,7 +119,7 @@ export const installmentAmortization = (principal: number, annualRate: number, t
   return r === 0 ? Math.round((principal / term) * 100) / 100 : Math.round(((principal * r) / (1 - Math.pow(1 + r, -term))) * 100) / 100
 }
 
-export type CartLine = { code: string; qty: number }
+export type CartLine = { code: string; qty: number; selected: boolean }
 export type OrderStatus = 'Pending Confirmation' | 'Pending Payment' | 'Confirmed' | 'Accepted' | 'Preparing' | 'Ready for Pickup' | 'Out for Delivery' | 'Completed' | 'Cancelled' | 'Refunded'
 export type OrderItem = { code: string; name: string; qty: number; price: number; memberPrice: number }
 export type OnlineOrder = {
@@ -145,6 +145,8 @@ export type OnlineOrder = {
   status: OrderStatus
   timeline: { status: string; at: string; by: string; note?: string }[]
   createdAt: string
+  voucherCode?: string
+  voucherDiscount?: number
 }
 
 export const ORDER_FLOW: OrderStatus[] = ['Pending Confirmation', 'Pending Payment', 'Confirmed', 'Accepted', 'Preparing', 'Ready for Pickup', 'Out for Delivery', 'Completed']
@@ -230,6 +232,12 @@ export type DemoState = {
   installmentApps: InstallmentApplication[]
   cart: CartLine[]
   onlineOrders: OnlineOrder[]
+  favorites: string[]
+  savedForLater: CartLine[]
+  claimedVouchers: string[]
+  recentSearches: string[]
+  recentlyViewed: string[]
+  cartVoucher: string | null
 }
 
 export type DemoAction =
@@ -278,6 +286,15 @@ export type DemoAction =
   | { type: 'CART_SET'; code: string; qty: number }
   | { type: 'CART_REMOVE'; code: string }
   | { type: 'CART_CLEAR' }
+  | { type: 'CART_TOGGLE'; code: string }
+  | { type: 'CART_SELECT_ALL'; selected: boolean }
+  | { type: 'SAVE_FOR_LATER'; code: string }
+  | { type: 'MOVE_TO_CART'; code: string }
+  | { type: 'FAVORITE_TOGGLE'; code: string }
+  | { type: 'CLAIM_VOUCHER'; code: string }
+  | { type: 'RECORD_SEARCH'; term: string }
+  | { type: 'VIEW_PRODUCT'; code: string }
+  | { type: 'SET_CART_VOUCHER'; code: string | null }
   | { type: 'PLACE_ORDER'; order: OnlineOrder }
   | { type: 'ORDER_STATUS'; orderId: string; status: OrderStatus; by: string; note?: string }
   | { type: 'CLEAR_ORDERS' }
@@ -442,6 +459,12 @@ export function seedState(): DemoState {
       { id: 'IA-2025-0001', memberId: 'M-2019-0388', itemId: 'INS-005', term: 12, downPayment: 1900, principal: 7600, rate: 12, monthlyAmortization: installmentAmortization(7600, 12, 12), status: 'Approved', appliedAt: '2025-12-10', approvedBy: 'Rebecca V. Tolentino', balance: 0, paidToDate: 0 },
     ],
     cart: [],
+    favorites: ['PRD-1001', 'PRD-1003'],
+    savedForLater: [],
+    claimedVouchers: ['VCH-10'],
+    recentSearches: ['rice', 'coffee'],
+    recentlyViewed: ['PRD-1002', 'PRD-1004'],
+    cartVoucher: null,
     onlineOrders: [
       {
         id: 'ONL-2025-0002',
@@ -642,6 +665,12 @@ const resetDemo = (state: DemoState, scope: 'full' | 'entries' | 'default', user
       installmentApps: baseline.installmentApps,
       cart: baseline.cart,
       onlineOrders: baseline.onlineOrders,
+      favorites: baseline.favorites,
+      savedForLater: baseline.savedForLater,
+      claimedVouchers: baseline.claimedVouchers,
+      recentSearches: baseline.recentSearches,
+      recentlyViewed: baseline.recentlyViewed,
+      cartVoucher: baseline.cartVoucher,
     }
   }
   return { ...baseline, ...common }
@@ -1083,16 +1112,17 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
     case 'CART_ADD': {
       const p = state.products.find((x) => x.code === action.code)
       if (!p) return state
-      const current = state.cart.find((c) => c.code === action.code)?.qty ?? 0
-      const qty = Math.min(p.stock, current + (action.qty ?? 1))
-      return { ...state, cart: [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty }] }
+      const existing = state.cart.find((c) => c.code === action.code)
+      const qty = Math.min(p.stock, (existing?.qty ?? 0) + (action.qty ?? 1))
+      return { ...state, cart: [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty, selected: existing?.selected ?? true }] }
     }
 
     case 'CART_SET': {
       const p = state.products.find((x) => x.code === action.code)
       if (!p) return state
+      const existing = state.cart.find((c) => c.code === action.code)
       const qty = Math.max(0, Math.min(p.stock, action.qty))
-      return { ...state, cart: qty === 0 ? state.cart.filter((c) => c.code !== action.code) : [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty }] }
+      return { ...state, cart: qty === 0 ? state.cart.filter((c) => c.code !== action.code) : [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty, selected: existing?.selected ?? true }] }
     }
 
     case 'CART_REMOVE':
@@ -1100,6 +1130,43 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
 
     case 'CART_CLEAR':
       return { ...state, cart: [] }
+
+    case 'CART_TOGGLE':
+      return { ...state, cart: state.cart.map((c) => (c.code === action.code ? { ...c, selected: !c.selected } : c)) }
+
+    case 'CART_SELECT_ALL':
+      return { ...state, cart: state.cart.map((c) => ({ ...c, selected: action.selected })) }
+
+    case 'SAVE_FOR_LATER': {
+      const line = state.cart.find((c) => c.code === action.code)
+      if (!line) return state
+      return { ...state, cart: state.cart.filter((c) => c.code !== action.code), savedForLater: [line, ...state.savedForLater.filter((c) => c.code !== action.code)] }
+    }
+
+    case 'MOVE_TO_CART': {
+      const line = state.savedForLater.find((c) => c.code === action.code)
+      if (!line) return state
+      const existing = state.cart.find((c) => c.code === action.code)
+      return { ...state, savedForLater: state.savedForLater.filter((c) => c.code !== action.code), cart: [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty: (existing?.qty ?? 0) + line.qty, selected: true }] }
+    }
+
+    case 'FAVORITE_TOGGLE':
+      return { ...state, favorites: state.favorites.includes(action.code) ? state.favorites.filter((c) => c !== action.code) : [action.code, ...state.favorites] }
+
+    case 'CLAIM_VOUCHER':
+      return state.claimedVouchers.includes(action.code) ? state : { ...state, claimedVouchers: [action.code, ...state.claimedVouchers] }
+
+    case 'RECORD_SEARCH': {
+      const term = action.term.trim()
+      if (!term) return state
+      return { ...state, recentSearches: [term, ...state.recentSearches.filter((t) => t.toLowerCase() !== term.toLowerCase())].slice(0, 6) }
+    }
+
+    case 'VIEW_PRODUCT':
+      return { ...state, recentlyViewed: [action.code, ...state.recentlyViewed.filter((c) => c !== action.code)].slice(0, 8) }
+
+    case 'SET_CART_VOUCHER':
+      return { ...state, cartVoucher: action.code }
 
     case 'PLACE_ORDER': {
       const order = action.order

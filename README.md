@@ -58,13 +58,13 @@ the same deployment at `/member-portal` and `/consumer-store`.
 
 ```powershell
 npm run check:routes       # every sidebar item resolves to a screen; no duplicate paths
-npm run check:render       # SSR-renders all 190 screens and reports runtime errors
+npm run check:render       # SSR-renders all 193 screens and reports runtime errors
 npm run check:filters      # report filter engine (factors, dimensions, balanced totals)
 npm run check:integration  # cross-application workflows and the accounting engine
 npm run check:nav          # role-based navigation, multi-role union, permissions, preferences
 ```
 
-Expected: **190/190 screens rendered**, **19/19 filter checks**, **93/93 integration checks**,
+Expected: **193/193 screens rendered**, **19/19 filter checks**, **106/106 integration checks**,
 **25/25 navigation checks**.
 
 ---
@@ -166,14 +166,18 @@ install button and offline indicator) – install it from the portal header on H
 A **LOFT Mobile Apps** preview in the application switcher shows the Member Portal and the Consumer
 Store inside phone and tablet frames.
 
-**Members-only grocery e-commerce (Member Hub):** active members can shop the shared product catalog,
-filter by grocery category, manage a cart, check out with pickup or delivery, choose among six
-simulated payment methods (including cooperative account credit with limit validation), and track
-their orders. Pending and suspended members see clear access restrictions instead. Orders are stored in
-the same demo dataset as the Consumer Store's **Online Orders** workspace, where store staff accept,
-prepare, mark ready/dispatch and complete them – the member's tracking updates instantly. Product
-images are illustrated category artwork; real photos dropped into `public/images/grocery/` are used
-automatically.
+**Members-only grocery e-commerce (Member Hub):** a marketplace-style shopping experience for active
+members – discovery home with promotional banners, flash deals with a countdown, category shortcuts,
+best sellers, recommendations, new arrivals, bundles, frequently purchased and recently viewed
+products; category browsing with subcategories; search with filters and six sort modes; product pages
+with ratings, demo reviews, favorites, sharing, related items and frequently-bought-together;
+a voucher center; a selectable cart with save-for-later and voucher application; and a guided
+checkout with pickup or delivery, six simulated payment methods (including cooperative account credit
+with approval/rejection simulation), order tabs and tracking. Pending and suspended members see clear
+access restrictions instead. Orders are stored in the same demo dataset as the Consumer Store's
+**Online Orders** workspace, where store staff accept, prepare, mark ready/dispatch and complete them –
+the member's tracking updates instantly. Product images are illustrated category artwork; real photos
+dropped into `public/images/grocery/` are used automatically.
 
 ### C. LOFT CONSUMER STORE / POS (standalone)
 Own branding, login and retail navigation:

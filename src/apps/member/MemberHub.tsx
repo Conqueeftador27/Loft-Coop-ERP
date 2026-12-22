@@ -1,4 +1,4 @@
-import { ArrowLeft, Bell, Check, CheckCircle2, ChevronRight, CreditCard, Download, FileText, HandCoins, Landmark, LifeBuoy, LogOut, Package, PiggyBank, QrCode, RotateCcw, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Trash2, UserRound, Wallet, XCircle } from 'lucide-react'
+import { ArrowLeft, Bell, Check, CheckCircle2, ChevronRight, CreditCard, Download, FileText, Gift, HandCoins, Landmark, LifeBuoy, LogOut, Package, PiggyBank, QrCode, RotateCcw, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Ticket, Trash2, UserRound, Wallet, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Badge, Button, ConfirmDialog, Field, Modal, useToast } from '../../components/ui'
@@ -34,19 +34,34 @@ export function MemberOrders() {
   const { state } = useDemo()
   const member = memberById(state, state.memberSessionId)!
   const orders = ordersFor(state, member)
+  const [tab, setTab] = useState('All')
+  const bucket = (o: (typeof orders)[number]) =>
+    o.status === 'Completed' ? 'Completed'
+    : o.status === 'Cancelled' || o.status === 'Refunded' ? 'Cancelled'
+    : o.status === 'Ready for Pickup' ? 'Ready for Pickup'
+    : o.status === 'Out for Delivery' ? 'To Receive'
+    : o.paymentStatus === 'Pending' ? 'To Pay'
+    : 'To Prepare'
+  const tabs = ['All', 'To Pay', 'To Prepare', 'Ready for Pickup', 'To Receive', 'Completed', 'Cancelled']
+  const shown = orders.filter((o) => tab === 'All' || bucket(o) === tab)
   return (
     <div>
       <MPageHeader title="My Orders" subtitle="Grocery orders and their live status" actions={<Link to="/member-portal/shop" className="inline-flex h-8 items-center rounded-lg bg-brand-600 px-3 text-[11.5px] font-medium text-white hover:bg-brand-700">Shop again</Link>} />
-      {orders.length === 0 ? (
+      <div className="mb-3 flex gap-1 overflow-x-auto">
+        {tabs.map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-medium ${tab === t ? 'bg-navy-900 text-white' : 'bg-white text-slate-500 ring-1 ring-inset ring-slate-200'}`}>{t} ({t === 'All' ? orders.length : orders.filter((o) => bucket(o) === t).length})</button>
+        ))}
+      </div>
+      {shown.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center">
           <Package size={28} className="mx-auto text-slate-200" />
-          <p className="mt-2 text-[12px] font-medium text-slate-500">No orders yet</p>
+          <p className="mt-2 text-[12px] font-medium text-slate-500">{orders.length === 0 ? 'No orders yet' : 'No orders in this tab'}</p>
           <p className="text-[10.5px] text-slate-400">Your grocery orders will appear here and in the Consumer Store POS.</p>
           <Link to="/member-portal/shop" className="mt-3 inline-flex h-8 items-center rounded-lg bg-brand-600 px-3 text-[11px] font-medium text-white">Start shopping</Link>
         </div>
       ) : (
         <div className="space-y-2">
-          {orders.map((o) => (
+          {shown.map((o) => (
             <Link key={o.id} to={`/member-portal/orders/${o.id}`} className="block rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-brand-300 hover:shadow">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><ShoppingBag size={15} /></span>
@@ -182,6 +197,20 @@ export function MemberAccounts() {
             <p className="text-[9px] text-slate-400">{c.hint}</p>
           </Link>
         ))}
+      </div>
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <Link to="/member-portal/vouchers" className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm hover:border-brand-300">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><Ticket size={14} /></span>
+          <div><p className="text-[10.5px] font-semibold text-slate-700">My vouchers</p><p className="text-[9px] text-slate-400">{state.claimedVouchers.length} claimed · view center</p></div>
+        </Link>
+        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600"><Gift size={14} /></span>
+          <div><p className="text-[10.5px] font-semibold text-slate-700">Loyalty points</p><p className="text-[9px] text-slate-400">{120 + Math.floor(state.onlineOrders.filter((o) => o.memberId === member.id && o.status === 'Completed').reduce((s, o) => s + o.total, 0) / 100)} points earned</p></div>
+        </div>
+        <Link to="/member-portal/orders" className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm hover:border-brand-300">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"><ShoppingBag size={14} /></span>
+          <div><p className="text-[10.5px] font-semibold text-slate-700">Shopping history</p><p className="text-[9px] text-slate-400">{state.onlineOrders.filter((o) => o.memberId === member.id).length} orders</p></div>
+        </Link>
       </div>
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <MCard title="Recent transactions" action={<Link to="/member-portal/payments" className="text-[10px] font-medium text-brand-600 hover:underline">View all →</Link>}>

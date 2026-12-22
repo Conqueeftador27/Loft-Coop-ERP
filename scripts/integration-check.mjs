@@ -311,6 +311,38 @@ try {
   assert(!h.journal.some((j) => j.sourceRef === 'MH-TEST'), 'online orders stay simulated and do not post to the ERP ledger')
   assert(h.onlineOrders[0].timeline.length >= 3, 'order timeline records every status change')
 
+  // ==================== Marketplace state & vouchers ====================
+  let mp = store.seedState()
+  mp = store.demoReducer(mp, { type: 'CART_ADD', code: mp.products[2].code })
+  assert(mp.cart.length === 1 && mp.cart[0].selected === true, 'marketplace cart line is selected by default')
+  mp = store.demoReducer(mp, { type: 'CART_TOGGLE', code: mp.products[2].code })
+  assert(mp.cart[0].selected === false, 'cart line can be deselected')
+  mp = store.demoReducer(mp, { type: 'CART_SELECT_ALL', selected: true })
+  assert(mp.cart[0].selected === true, 'select all restores selection')
+  mp = store.demoReducer(mp, { type: 'SAVE_FOR_LATER', code: mp.products[2].code })
+  assert(mp.cart.length === 0 && mp.savedForLater.length === 1, 'save for later moves the item out of the cart')
+  mp = store.demoReducer(mp, { type: 'MOVE_TO_CART', code: mp.products[2].code })
+  assert(mp.cart.length === 1 && mp.savedForLater.length === 0, 'move to cart restores the saved item')
+  const favCode = mp.products[5].code
+  const wasFav = mp.favorites.includes(favCode)
+  mp = store.demoReducer(mp, { type: 'FAVORITE_TOGGLE', code: favCode })
+  assert(mp.favorites.includes(favCode) === !wasFav, 'favorites toggle flips the state')
+  mp = store.demoReducer(mp, { type: 'CLAIM_VOUCHER', code: 'VCH-50' })
+  assert(mp.claimedVouchers.includes('VCH-50'), 'voucher can be claimed')
+  mp = store.demoReducer(mp, { type: 'RECORD_SEARCH', term: 'milk' })
+  assert(mp.recentSearches[0] === 'milk', 'recent searches are recorded')
+  mp = store.demoReducer(mp, { type: 'VIEW_PRODUCT', code: mp.products[3].code })
+  assert(mp.recentlyViewed[0] === mp.products[3].code, 'recently viewed is recorded')
+  mp = store.demoReducer(mp, { type: 'SET_CART_VOUCHER', code: 'VCH-50' })
+  assert(mp.cartVoucher === 'VCH-50', 'selected voucher is stored in the shared cart')
+
+  const mh = await server.ssrLoadModule('/src/apps/member/marketHelpers.ts')
+  const v50 = mh.VOUCHERS.find((v) => v.code === 'VCH-50')
+  assert(mh.voucherDiscountFor(v50, 400, 0).ok === false, 'voucher below the minimum purchase is rejected')
+  assert(mh.voucherDiscountFor(v50, 600, 0).discount === 50, 'voucher applies above the minimum purchase')
+  const vfd = mh.VOUCHERS.find((v) => v.code === 'VCH-FD')
+  assert(mh.voucherDiscountFor(vfd, 100, 50).delivery === 0, 'free-delivery voucher waives the delivery fee')
+
   console.log(checks.map((c) => `PASS  ${c}`).join('\n'))
   if (failures.length) {
     console.log(`\n${failures.length} FAILED:`)

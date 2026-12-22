@@ -22,7 +22,8 @@ import { DemoConfiguration } from '../src/pages/DemoConfiguration'
 import { BranchDashboard, ExecutiveDashboard, FinancialDashboard, LoanPortfolioDashboard, MembershipDashboard } from '../src/pages/Dashboards'
 import { MemberDashboard, MemberLayout, MemberLogin, MemberMembership, MemberSavings, MemberShareCapital } from '../src/apps/member/MemberApp'
 import { MemberDocuments, MemberLoans, MemberNotifications, MemberPayments, MemberSettings, MemberSupport } from '../src/apps/member/MemberPages'
-import { MemberCart, MemberCheckout, MemberProduct, MemberShop } from '../src/apps/member/MemberShop'
+import { MemberCart, MemberCheckout, MemberProduct, ShopResults } from '../src/apps/member/MemberShop'
+import { MarketplaceHome, MemberCategories, MemberVouchers } from '../src/apps/member/MemberMarketplace'
 import { MemberAccounts, MemberCard, MemberOrderTracking, MemberOrders, MemberProfileHub } from '../src/apps/member/MemberHub'
 import { StoreOnlineOrders } from '../src/apps/store/StoreOnlineOrders'
 import { MemberInstallments } from '../src/apps/member/MemberInstallments'
@@ -109,7 +110,7 @@ export async function run() {
     ['MemberMembership', <MemberMembership />], ['MemberShareCapital', <MemberShareCapital />], ['MemberSavings', <MemberSavings />],
     ['MemberLoans', <MemberLoans />], ['MemberPayments', <MemberPayments />], ['MemberNotifications', <MemberNotifications />], ['MemberInstallments', <MemberInstallments />],
     ['MemberDocuments', <MemberDocuments />], ['MemberSupport', <MemberSupport />], ['MemberSettings', <MemberSettings />],
-    ['MemberShop', <MemberShop />], ['MemberCart', <MemberCart />], ['MemberCheckout', <MemberCheckout />], ['MemberOrders', <MemberOrders />],
+    ['MemberShop', <MarketplaceHome />], ['ShopResults', <ShopResults />], ['MemberCategories', <MemberCategories />], ['MemberVouchers', <MemberVouchers />], ['MemberCart', <MemberCart />], ['MemberCheckout', <MemberCheckout />], ['MemberOrders', <MemberOrders />],
     ['MemberAccounts', <MemberAccounts />], ['MemberCard', <MemberCard />], ['MemberProfileHub', <MemberProfileHub />],
   ] as const) {
     test(name, wrap('/member-portal', el, MEMBER_SESSION))

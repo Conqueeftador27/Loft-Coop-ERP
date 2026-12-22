@@ -1,4 +1,4 @@
-﻿import {
+import {
   Bell,
   Check,
   ChevronDown,
@@ -30,18 +30,18 @@ import { SidebarNav } from './SidebarNav'
 import { Avatar, Badge, Button, DemoTag, Dropdown, MenuItem, Modal, useToast } from './ui'
 
 const NOTIFICATIONS = [
-  { id: 1, title: 'Loan application awaiting approval', body: 'LN-2025-0462 Â· Teresita Q. Abad Â· â‚±220,000', time: '10 minutes ago', unread: true, tone: 'bg-brand-100 text-brand-700' },
-  { id: 2, title: 'Withdrawal request submitted', body: 'WD-2025-0311 Â· Lourdes T. Bacani Â· â‚±45,000', time: '1 hour ago', unread: true, tone: 'bg-amber-100 text-amber-700' },
+  { id: 1, title: 'Loan application awaiting approval', body: 'LN-2025-0462 · Teresita Q. Abad · ₱220,000', time: '10 minutes ago', unread: true, tone: 'bg-brand-100 text-brand-700' },
+  { id: 2, title: 'Withdrawal request submitted', body: 'WD-2025-0311 · Lourdes T. Bacani · ₱45,000', time: '1 hour ago', unread: true, tone: 'bg-amber-100 text-amber-700' },
   { id: 3, title: 'Low stock alert', body: 'Instant Coffee 100g is below reorder point (24 left)', time: '3 hours ago', unread: true, tone: 'bg-rose-100 text-rose-700' },
-  { id: 4, title: 'Board meeting scheduled', body: 'Regular Board Meeting Â· Dec 5, 2025 Â· 2:00 PM', time: 'Yesterday', unread: false, tone: 'bg-violet-100 text-violet-700' },
-  { id: 5, title: 'Payroll ready for review', body: 'Nov 16â€“30 payroll Â· 10 employees', time: '2 days ago', unread: false, tone: 'bg-emerald-100 text-emerald-700' },
+  { id: 4, title: 'Board meeting scheduled', body: 'Regular Board Meeting · Dec 5, 2025 · 2:00 PM', time: 'Yesterday', unread: false, tone: 'bg-violet-100 text-violet-700' },
+  { id: 5, title: 'Payroll ready for review', body: 'Nov 16–30 payroll · 10 employees', time: '2 days ago', unread: false, tone: 'bg-emerald-100 text-emerald-700' },
 ]
 
 const DEMO_TOUR: { title: string; desc: string; path: string | null }[] = [
   { title: 'Executive Overview', desc: 'Portfolio KPIs, growth charts, pending approvals and branch snapshot.', path: '/dashboard/executive' },
   { title: 'Switch the demo role', desc: 'Top-right role switcher: try Cashier, Board Member or Cooperative Member and watch access change.', path: null },
-  { title: 'Member Directory â†’ Member Profile', desc: 'Search members, then open a banking-style 8-tab member profile.', path: '/membership/directory' },
-  { title: 'Loan Applications â†’ Loan Details', desc: 'Approval stepper, credit evaluation, amortization schedule and printable statement.', path: '/loans/applications' },
+  { title: 'Member Directory → Member Profile', desc: 'Search members, then open a banking-style 8-tab member profile.', path: '/membership/directory' },
+  { title: 'Loan Applications → Loan Details', desc: 'Approval stepper, credit evaluation, amortization schedule and printable statement.', path: '/loans/applications' },
   { title: 'Approval Queue', desc: 'Approve or reject workflow items; the queue updates live.', path: '/loans/approvals' },
   { title: 'Connected Applications', desc: 'Status, users, synchronization logs and access for the two standalone apps.', path: '/admin/connected-apps' },
   { title: 'LOFT Member Portal', desc: 'Standalone member app: dashboard, savings, loans, payments and documents.', path: '/member-portal' },
@@ -179,7 +179,7 @@ export function AppShell() {
                 className="hidden h-8 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 text-[12px] text-slate-400 transition hover:border-slate-300 hover:bg-white sm:flex md:w-56"
               >
                 <Search size={13} />
-                <span className="flex-1 text-left">Search anythingâ€¦</span>
+                <span className="flex-1 text-left">Search anything…</span>
                 <kbd className="flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1 py-px text-[9px] text-slate-400">
                   <Command size={8} />K
                 </kbd>
@@ -224,7 +224,7 @@ export function AppShell() {
                     <div className="max-h-80 overflow-y-auto">
                       {notifications.map((n) => (
                         <div key={n.id} className={`flex gap-2.5 border-b border-slate-50 px-3 py-2.5 last:border-0 hover:bg-slate-50 ${n.unread ? 'bg-brand-50/30' : ''}`}>
-                          <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${n.tone}`}>{n.unread ? 'â—' : 'âœ“'}</span>
+                          <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${n.tone}`}>{n.unread ? '●' : '✓'}</span>
                           <div className="min-w-0">
                             <p className="text-[11.5px] font-semibold text-slate-800">{n.title}</p>
                             <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-snug text-slate-500">{n.body}</p>
@@ -287,7 +287,7 @@ export function AppShell() {
                         </button>
                       ))}
                     </div>
-                    <div className="border-t border-slate-100 px-3 py-2 text-[9.5px] text-slate-400">Presentation mode Â· no authentication required</div>
+                    <div className="border-t border-slate-100 px-3 py-2 text-[9.5px] text-slate-400">Presentation mode · no authentication required</div>
                   </div>
                 )}
               </Dropdown>
@@ -311,7 +311,7 @@ export function AppShell() {
                       <MenuItem icon={<UserCircle2 size={13} />} onClick={() => { navigate('/member-portal/membership'); close() }}>Member profile</MenuItem>
                       <MenuItem icon={<Settings size={13} />} onClick={() => { navigate('/admin/settings'); close() }}>System settings</MenuItem>
                       <MenuItem icon={<ExternalLink size={13} />} onClick={() => { navigate('/member-portal'); close() }}>Open member portal</MenuItem>
-                      <MenuItem icon={<CircleHelp size={13} />} onClick={() => { toast({ tone: 'info', title: 'Help center', message: 'Demo build Â· contact The Loft I.T. Solutions for support.' }); close() }}>Help & support</MenuItem>
+                      <MenuItem icon={<CircleHelp size={13} />} onClick={() => { toast({ tone: 'info', title: 'Help center', message: 'Demo build · contact The Loft I.T. Solutions for support.' }); close() }}>Help & support</MenuItem>
                       <MenuItem danger icon={<LogOut size={13} />} onClick={() => { toast({ tone: 'warning', title: 'Sign out (demo)', message: 'Authentication is not enabled in this presentation build.' }); close() }}>Sign out</MenuItem>
                     </div>
                   </div>
@@ -344,11 +344,11 @@ export function AppShell() {
         <footer className="mt-auto border-t border-slate-200/80 px-4 py-3">
           <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-2 text-[10.5px] text-slate-400">
             <span className="flex items-center gap-1.5">
-              <span className="font-semibold text-slate-500">LOFT COOP ERP</span> Â· {COOP.name}
+              <span className="font-semibold text-slate-500">LOFT COOP ERP</span> · {COOP.name}
             </span>
             <span className="flex items-center gap-2">
               <Badge tone="warning">DEMO</Badge>
-              <span>v1.0 Â· Â© 2026 The Loft I.T. Solutions</span>
+              <span>v1.0 · © 2026 The Loft I.T. Solutions</span>
             </span>
           </div>
         </footer>
@@ -360,7 +360,7 @@ export function AppShell() {
       <Modal
         open={guideOpen}
         onClose={() => setGuideOpen(false)}
-        title="LOFT COOP ERP Â· presentation guide"
+        title="LOFT COOP ERP · presentation guide"
         description="A suggested client walkthrough. Click any step to jump straight to that screen."
         size="md"
         footer={

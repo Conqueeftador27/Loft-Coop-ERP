@@ -9,7 +9,8 @@ import { ErpLogin } from './apps/erp/ErpLogin'
 import { MobilePreview } from './apps/MobilePreview'
 import { MemberDashboard, MemberLayout, MemberLogin, MemberMembership, MemberSavings, MemberShareCapital } from './apps/member/MemberApp'
 import { MemberDocuments, MemberLoans, MemberNotifications, MemberPayments, MemberSettings, MemberSupport } from './apps/member/MemberPages'
-import { MemberCart, MemberCheckout, MemberProduct, MemberShop } from './apps/member/MemberShop'
+import { MemberCart, MemberCheckout, MemberProduct, ShopResults } from './apps/member/MemberShop'
+import { MarketplaceHome, MemberCategories, MemberVouchers } from './apps/member/MemberMarketplace'
 import { MemberAccounts, MemberCard, MemberOrderTracking, MemberOrders, MemberProfileHub } from './apps/member/MemberHub'
 import { MemberInstallments } from './apps/member/MemberInstallments'
 import { InstallmentFinancing } from './pages/InstallmentFinancing'
@@ -119,8 +120,11 @@ export default function App() {
                 <Route path="support" element={<MemberSupport />} />
                 <Route path="settings" element={<MemberSettings />} />
                 <Route path="home" element={<Navigate to="/member-portal" replace />} />
-                <Route path="shop" element={<MemberShop />} />
-                <Route path="shop/category/:category" element={<MemberShop />} />
+                <Route path="shop" element={<MarketplaceHome />} />
+                <Route path="shop/search" element={<ShopResults />} />
+                <Route path="shop/category/:category" element={<ShopResults />} />
+                <Route path="categories" element={<MemberCategories />} />
+                <Route path="vouchers" element={<MemberVouchers />} />
                 <Route path="product/:id" element={<MemberProduct />} />
                 <Route path="cart" element={<MemberCart />} />
                 <Route path="checkout" element={<MemberCheckout />} />

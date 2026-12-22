@@ -26,6 +26,8 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  ShoppingCart,
+  Ticket,
   UserRound,
   Wallet,
   X,
@@ -249,6 +251,8 @@ export function MemberLogin() {
 const MEMBER_NAV = [
   { label: 'My Dashboard', path: '/member-portal', icon: LayoutDashboard, end: true },
   { label: 'Grocery Shop', path: '/member-portal/shop', icon: ShoppingBag },
+  { label: 'Shop Categories', path: '/member-portal/categories', icon: Package },
+  { label: 'Voucher Center', path: '/member-portal/vouchers', icon: Ticket },
   { label: 'My Orders', path: '/member-portal/orders', icon: Package },
   { label: 'My Accounts', path: '/member-portal/accounts', icon: Wallet },
   { label: 'Digital Member Card', path: '/member-portal/member-card', icon: CreditCard },
@@ -389,14 +393,17 @@ export function MemberLayout() {
       {/* Mobile bottom bar */}
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {[
-          { label: 'Home', path: '/member-portal', icon: LayoutDashboard, end: true },
-          { label: 'Shop', path: '/member-portal/shop', icon: ShoppingBag },
-          { label: 'My Accounts', path: '/member-portal/accounts', icon: Wallet },
-          { label: 'My Orders', path: '/member-portal/orders', icon: Package },
-          { label: 'Profile', path: '/member-portal/profile', icon: UserRound },
+          { label: 'Home', path: '/member-portal/shop', icon: LayoutDashboard },
+          { label: 'Categories', path: '/member-portal/categories', icon: Package },
+          { label: 'Cart', path: '/member-portal/cart', icon: ShoppingCart },
+          { label: 'Orders', path: '/member-portal/orders', icon: Package },
+          { label: 'Account', path: '/member-portal/accounts', icon: UserRound },
         ].map((i) => (
-          <NavLink key={i.path} to={i.path} end={i.end} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[9px] font-medium ${isActive ? 'text-brand-700' : 'text-slate-400'}`}>
-            <i.icon size={17} />
+          <NavLink key={i.path} to={i.path} className={({ isActive }) => `relative flex flex-col items-center gap-0.5 py-2 text-[9px] font-medium ${isActive ? 'text-brand-700' : 'text-slate-400'}`}>
+            <span className="relative">
+              <i.icon size={17} />
+              {i.path === '/member-portal/cart' && state.cart.reduce((s, c) => s + c.qty, 0) > 0 && <span className="absolute -right-2 -top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-rose-500 px-0.5 text-[8px] font-bold text-white">{state.cart.reduce((s, c) => s + c.qty, 0)}</span>}
+            </span>
             {i.label}
           </NavLink>
         ))}

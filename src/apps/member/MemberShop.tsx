@@ -1,6 +1,6 @@
-import { ArrowLeft, ArrowRight, Banknote, Building2, CheckCircle2, Clock3, CreditCard, Minus, Package, Plus, Search, ShieldAlert, ShieldCheck, ShoppingCart, Smartphone, Store, Trash2, Truck } from 'lucide-react'
-import { useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Banknote, Building2, CheckCircle2, Clock3, CreditCard, Heart, Minus, Package, Plus, Search, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Smartphone, Star, Store, Trash2, Truck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Badge, Button, Field, useToast } from '../../components/ui'
 import { peso } from '../../lib/format'
 import {
@@ -15,6 +15,7 @@ import {
 } from '../../store/demoStore'
 import type { OnlineOrder, OrderItem } from '../../store/demoStore'
 import { MCard, MPageHeader } from './MemberApp'
+import { VOUCHERS, brandOf, isPromo, ratingOf, shopCategoryOf, soldOf, voucherDiscountFor } from './marketHelpers'
 import type { Product as ProductType } from '../../data/demo'
 
 const CATEGORY_IMAGE: Record<string, string> = {
@@ -41,20 +42,6 @@ const CATEGORY_TONE: Record<string, string> = {
   'Fruits & Vegetables': 'from-lime-100 to-emerald-50 text-lime-700',
   'Household Essentials': 'from-violet-100 to-slate-50 text-violet-700',
   'Personal Care': 'from-pink-100 to-rose-50 text-pink-700',
-}
-
-export const shopCategoryOf = (p: ProductType): string => {
-  if (['Dairy Products', 'Frozen Goods', 'Meat & Seafood', 'Fruits & Vegetables'].includes(p.category)) return p.category
-  const n = p.name.toLowerCase()
-  if (/rice|sugar|egg/.test(n)) return 'Rice & Grains'
-  if (/milk|coffee|water|juice/.test(n)) return 'Beverages'
-  if (/shampoo|toothpaste|soap|lotion/.test(n)) return 'Personal Care'
-  if (/detergent|laundry|dishwash|towel|umbrella|bulb|ballpen|notebook/.test(n)) return 'Household Essentials'
-  if (/biscuit|peanut/.test(n)) return 'Snacks'
-  if (p.category === 'Beverages') return 'Beverages'
-  if (p.category === 'Household') return 'Household Essentials'
-  if (p.category === 'Personal care') return 'Personal Care'
-  return 'Canned Goods'
 }
 
 export function CategoryArt({ category, className = '' }: { category: string; className?: string }) {
@@ -97,14 +84,19 @@ function ShopRestricted({ status, name }: { status: string; name: string }) {
   )
 }
 
-export function MemberShop() {
+export function ShopResults() {
   const { state, dispatch } = useDemo()
   const toast = useToast()
   const { category } = useParams()
+  const [params] = useSearchParams()
   const member = memberById(state, state.memberSessionId)!
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(params.get('q') ?? '')
   const [cat, setCat] = useState(category ?? 'All')
-  const [sort, setSort] = useState('Name A–Z')
+  const [sort, setSort] = useState('Recommended')
+  const [brand, setBrand] = useState('All brands')
+  const [maxPrice, setMaxPrice] = useState('')
+  const [inStock, setInStock] = useState(false)
+  const [promo, setPromo] = useState(false)
 
   if (member.status !== 'Active') return <ShopRestricted status={member.status} name={member.name} />
 
@@ -112,7 +104,23 @@ export function MemberShop() {
   const list = state.products
     .filter((p) => cat === 'All' || shopCategoryOf(p) === cat)
     .filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()) || p.code.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => (sort === 'Price: low to high' ? a.price - b.price : sort === 'Price: high to low' ? b.price - a.price : sort === 'Stock' ? b.stock - a.stock : a.name.localeCompare(b.name)))
+    .filter((p) => brand === 'All brands' || brandOf(p) === brand)
+    .filter((p) => !maxPrice || p.price <= Number(maxPrice))
+    .filter((p) => !inStock || availableQty(state, p.code) > 0)
+    .filter((p) => !promo || isPromo(p))
+    .sort((a, b) =>
+      sort === 'Price: low to high'
+        ? a.price - b.price
+        : sort === 'Price: high to low'
+          ? b.price - a.price
+          : sort === 'Best Selling'
+            ? soldOf(b, state.posSales) - soldOf(a, state.posSales)
+            : sort === 'Highest Rated'
+              ? ratingOf(b) - ratingOf(a)
+              : sort === 'Newest'
+                ? b.code.localeCompare(a.code)
+                : a.name.localeCompare(b.name),
+    )
 
   const count = cartCount(state)
 
@@ -141,7 +149,7 @@ export function MemberShop() {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products or SKU…" className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 text-[12px] outline-none focus:border-brand-400" />
         </div>
         <select value={sort} onChange={(e) => setSort(e.target.value)} className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-[11px] text-slate-600 outline-none">
-          {['Name A–Z', 'Price: low to high', 'Price: high to low', 'Stock'].map((s) => <option key={s}>{s}</option>)}
+          {['Recommended', 'Best Selling', 'Price: low to high', 'Price: high to low', 'Newest', 'Highest Rated'].map((s) => <option key={s}>{s}</option>)}
         </select>
         <span className="ml-auto text-[10px] text-slate-400">{list.length} products · DEMO DATA</span>
       </div>
@@ -150,6 +158,19 @@ export function MemberShop() {
         {['All', ...GROCERY_CATEGORIES].map((c) => (
           <button key={c} onClick={() => setCat(c)} className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-medium transition ${cat === c ? 'bg-navy-900 text-white' : 'bg-white text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50'}`}>{c}</button>
         ))}
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[10px]">
+        <select value={brand} onChange={(e) => setBrand(e.target.value)} className="h-7 rounded-md border border-slate-200 bg-white px-2 text-[10px] text-slate-600">
+          {['All brands', ...Array.from(new Set(state.products.map(brandOf)))].map((b) => <option key={b}>{b}</option>)}
+        </select>
+        <input value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="Max price ₱" inputMode="numeric" className="h-7 w-24 rounded-md border border-slate-200 bg-white px-2 text-[10px] outline-none focus:border-brand-400" />
+        <label className="flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-slate-500"><input type="checkbox" checked={inStock} onChange={(e) => setInStock(e.target.checked)} className="accent-brand-600" /> In stock</label>
+        <label className="flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-slate-500"><input type="checkbox" checked={promo} onChange={(e) => setPromo(e.target.checked)} className="accent-brand-600" /> Promotions</label>
+        <span className="flex h-7 items-center rounded-md bg-emerald-50 px-2 font-medium text-emerald-700">Member-exclusive catalog</span>
+        {(brand !== 'All brands' || maxPrice || inStock || promo || q) && (
+          <button onClick={() => { setBrand('All brands'); setMaxPrice(''); setInStock(false); setPromo(false); setQ('') }} className="h-7 rounded-md px-2 font-medium text-brand-600 hover:bg-brand-50">Clear filters</button>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -201,6 +222,9 @@ export function MemberProduct() {
   const member = memberById(state, state.memberSessionId)!
   const product = state.products.find((p) => p.code === id)
   const [qty, setQty] = useState(1)
+  useEffect(() => {
+    if (product) dispatch({ type: 'VIEW_PRODUCT', code: product.code })
+  }, [product?.code]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!product) return <Navigate to="/member-portal/shop" replace />
   if (member.status !== 'Active') return <ShopRestricted status={member.status} name={member.name} />
   const available = availableQty(state, product.code)
@@ -220,6 +244,24 @@ export function MemberProduct() {
           </div>
           <h1 className="mt-2 text-[19px] font-semibold tracking-tight text-slate-900">{product.name}</h1>
           <p className="text-[10.5px] text-slate-400">SKU {product.code} · sold per {product.unit} · {product.warehouse}</p>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+            <span className="rounded bg-slate-50 px-1.5 py-0.5 font-medium text-slate-500 ring-1 ring-inset ring-slate-200">{brandOf(product)}</span>
+            <span className="flex items-center gap-1 text-amber-500"><Star size={10} fill="currentColor" /> {ratingOf(product).toFixed(1)} <span className="text-slate-400">({18 + (product.code.charCodeAt(5) % 60)} reviews · {soldOf(product, state.posSales)} sold)</span></span>
+            <button onClick={() => dispatch({ type: 'FAVORITE_TOGGLE', code: product.code })} className={`flex items-center gap-1 rounded-md border px-1.5 py-0.5 ${state.favorites.includes(product.code) ? 'border-rose-200 bg-rose-50 text-rose-600' : 'border-slate-200 text-slate-500'}`}>
+              <Heart size={10} fill={state.favorites.includes(product.code) ? 'currentColor' : 'none'} /> {state.favorites.includes(product.code) ? 'Favorited' : 'Favorite'}
+            </button>
+            <button
+              onClick={() => {
+                if (navigator.share) void navigator.share({ title: product.name, text: `Check out ${product.name} at the LOFT Member Market`, url: window.location.href }).catch(() => {})
+                else toast({ tone: 'info', title: 'Share product', message: `${window.location.origin}/member-portal/product/${product.code}` })
+              }}
+              className="flex items-center gap-1 rounded-md border border-slate-200 px-1.5 py-0.5 text-slate-500"
+            >
+              <Share2 size={10} /> Share
+            </button>
+          </div>
+
           <div className="mt-3 flex items-end gap-2">
             <p className="num text-[28px] font-semibold leading-none text-navy-900">{peso(mp)}</p>
             <p className="text-[11.5px] text-slate-400 line-through">{peso(product.price)}</p>
@@ -227,6 +269,48 @@ export function MemberProduct() {
           </div>
           <p className="mt-1 text-[10px] text-slate-500">Regular price {peso(product.price)} · you save {peso(product.price - mp)} per {product.unit}</p>
 
+          <p className="mt-3 text-[10.5px] leading-relaxed text-slate-500">{product.name} from {brandOf(product)} – a member-favorite {shopCategoryOf(product).toLowerCase()} item at the LOFT Consumer Store. Quality checked and sold per {product.unit}.</p>
+          <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 rounded-lg bg-slate-50 p-2 text-[9.5px] text-slate-500">
+            {[['SKU', product.code], ['Category', shopCategoryOf(product)], ['Brand', brandOf(product)], ['Unit', product.unit], ['Warehouse', product.warehouse], ['Stock on hand', `${product.stock} ${product.unit}`]].map(([a, b]) => (
+              <p key={a} className="flex justify-between"><span className="text-slate-400">{a}</span><span className="font-medium text-slate-600">{b}</span></p>
+            ))}
+          </div>
+
+          <div className="mt-3">
+            <p className="text-[11px] font-semibold text-slate-700">Customer reviews (demo)</p>
+            {[{ name: 'Maria D.', text: 'Fresh and well-packed. The member price is a big help.', stars: 5 }, { name: 'Juan P.', text: 'Good value, pickup was quick at the Main Office.', stars: 4 }, { name: 'Lourdes B.', text: 'Quality is consistent. Will buy again.', stars: 5 }].map((r) => (
+              <div key={r.name} className="border-b border-slate-100 py-1.5 last:border-0">
+                <p className="flex items-center gap-1 text-[10px] font-medium text-slate-600">{r.name} <span className="text-amber-400">{'★'.repeat(r.stars)}</span></p>
+                <p className="text-[9.5px] text-slate-400">{r.text}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3">
+            <p className="text-[11px] font-semibold text-slate-700">Frequently bought together</p>
+            <div className="mt-1 flex gap-1.5 overflow-x-auto">
+              {state.products.filter((x) => x.code !== product.code && shopCategoryOf(x) === shopCategoryOf(product)).slice(0, 3).map((x) => (
+                <Link key={x.code} to={`/member-portal/product/${x.code}`} className="flex w-[100px] shrink-0 flex-col rounded-lg border border-slate-200 p-1.5">
+                  <CategoryArt category={shopCategoryOf(x)} className="h-12 w-full" />
+                  <span className="mt-0.5 line-clamp-2 text-[8px] leading-tight text-slate-500">{x.name}</span>
+                  <span className="num text-[9px] font-semibold">{peso(x.price)}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <p className="text-[11px] font-semibold text-slate-700">Related products</p>
+            <div className="mt-1 grid grid-cols-4 gap-1.5">
+              {state.products.filter((x) => x.code !== product.code && shopCategoryOf(x) === shopCategoryOf(product)).slice(0, 4).map((x) => (
+                <Link key={x.code} to={`/member-portal/product/${x.code}`} className="rounded-lg border border-slate-200 p-1">
+                  <CategoryArt category={shopCategoryOf(x)} className="h-10 w-full" />
+                  <span className="mt-0.5 line-clamp-1 text-[7.5px] text-slate-500">{x.name}</span>
+                  <span className="num block text-[8px] font-semibold">{peso(x.price)}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
           <div className="mt-4 flex items-center gap-3">
             <div className="flex items-center rounded-lg border border-slate-200">
               <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="p-1.5 text-slate-500 hover:bg-slate-50"><Minus size={12} /></button>
@@ -246,6 +330,7 @@ export function MemberProduct() {
               Add to cart
             </Button>
             <Link to="/member-portal/cart" className="text-[11px] font-medium text-brand-600 hover:underline">View cart ({cartCount(state)})</Link>
+            <Button variant="dark" size="md" onClick={() => { dispatch({ type: 'CART_ADD', code: product.code, qty }); navigate('/member-portal/checkout') }}>Buy now</Button>
           </div>
 
           <div className="mt-5 grid gap-2 border-t border-slate-100 pt-4 sm:grid-cols-3">
@@ -270,9 +355,15 @@ export function MemberCart() {
   const member = memberById(state, state.memberSessionId)!
   if (member.status !== 'Active') return <ShopRestricted status={member.status} name={member.name} />
   const lines = cartLines(state)
-  const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0)
-  const memberTotal = lines.reduce((s, l) => s + l.memberTotal, 0)
+  const selected = lines.filter((l) => l.selected)
+  const subtotal = selected.reduce((s, l) => s + l.lineTotal, 0)
+  const memberTotal = selected.reduce((s, l) => s + l.memberTotal, 0)
   const savings = subtotal - memberTotal
+  const claimed = VOUCHERS.filter((v) => state.claimedVouchers.includes(v.code))
+  const voucher = claimed.find((v) => v.code === state.cartVoucher)
+  const voucherResult = voucher ? voucherDiscountFor(voucher, memberTotal, 0) : null
+  const total = Math.max(0, memberTotal - (voucherResult?.ok ? voucherResult.discount : 0))
+  const saved = state.savedForLater
 
   return (
     <div>
@@ -287,15 +378,17 @@ export function MemberCart() {
       ) : (
         <div className="grid gap-3 lg:grid-cols-[1fr_320px]">
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
-              <p className="text-[12px] font-semibold text-slate-800">{lines.length} product line(s)</p>
-              <button onClick={() => dispatch({ type: 'CART_CLEAR' })} className="text-[10px] font-medium text-slate-400 hover:text-rose-500">Clear cart</button>
+            <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5">
+              <input type="checkbox" checked={lines.length > 0 && lines.every((l) => l.selected)} onChange={(e) => dispatch({ type: 'CART_SELECT_ALL', selected: e.target.checked })} className="accent-brand-600" aria-label="Select all" />
+              <p className="text-[12px] font-semibold text-slate-800">{selected.length} of {lines.length} selected</p>
+              <button onClick={() => dispatch({ type: 'CART_CLEAR' })} className="ml-auto text-[10px] font-medium text-slate-400 hover:text-rose-500">Clear cart</button>
             </div>
             <div className="divide-y divide-slate-100">
               {lines.map((l) => {
                 const available = availableQty(state, l.code)
                 return (
                   <div key={l.code} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                    <input type="checkbox" checked={l.selected} onChange={() => dispatch({ type: 'CART_TOGGLE', code: l.code })} className="accent-brand-600" aria-label={`Select ${l.product.name}`} />
                     <CategoryArt category={shopCategoryOf(l.product)} className="h-12 w-12 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <Link to={`/member-portal/product/${l.code}`} className="truncate text-[11.5px] font-medium text-slate-700 hover:text-brand-700">{l.product.name}</Link>
@@ -307,6 +400,7 @@ export function MemberCart() {
                       <button onClick={() => { if (l.qty >= available) { toast({ tone: 'warning', title: 'Stock limit reached' }); return } dispatch({ type: 'CART_SET', code: l.code, qty: l.qty + 1 }) }} className="p-1 text-slate-500 hover:bg-slate-50"><Plus size={11} /></button>
                     </div>
                     <span className="num w-20 text-right text-[11.5px] font-semibold text-slate-800">{peso(l.memberTotal)}</span>
+                    <button onClick={() => dispatch({ type: 'SAVE_FOR_LATER', code: l.code })} className="text-[9px] font-medium text-slate-400 hover:text-brand-600">Save</button>
                     <button onClick={() => dispatch({ type: 'CART_REMOVE', code: l.code })} className="text-slate-300 hover:text-rose-500"><Trash2 size={13} /></button>
                   </div>
                 )
@@ -315,17 +409,50 @@ export function MemberCart() {
             <div className="border-t border-slate-100 px-4 py-2">
               <Link to="/member-portal/shop" className="inline-flex items-center gap-1 text-[10.5px] font-medium text-brand-600 hover:underline"><ArrowLeft size={11} /> Continue shopping</Link>
             </div>
+            {saved.length > 0 && (
+              <div className="border-t border-slate-100 px-4 py-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Saved for later ({saved.length})</p>
+                {saved.map((l) => {
+                  const p = state.products.find((x) => x.code === l.code)
+                  return (
+                    <div key={l.code} className="flex items-center gap-2 border-b border-slate-50 py-1.5 text-[10.5px] last:border-0">
+                      <span className="min-w-0 flex-1 truncate text-slate-600">{p?.name ?? l.code}</span>
+                      <span className="num text-slate-400">{peso(p?.price ?? 0)}</span>
+                      <button onClick={() => dispatch({ type: 'MOVE_TO_CART', code: l.code })} className="font-medium text-brand-600 hover:underline">Move to cart</button>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           <div className="h-fit rounded-2xl border border-slate-200 bg-white p-4">
             <h3 className="text-[12px] font-semibold text-slate-800">Order summary</h3>
             <div className="mt-2 space-y-1 text-[11px]">
-              <p className="flex justify-between text-slate-500"><span>Subtotal ({lines.reduce((s, l) => s + l.qty, 0)} items)</span><span className="num text-slate-700">{peso(subtotal)}</span></p>
+              <p className="flex justify-between text-slate-500"><span>Subtotal ({selected.reduce((s, l) => s + l.qty, 0)} items)</span><span className="num text-slate-700">{peso(subtotal)}</span></p>
               <p className="flex justify-between text-slate-500"><span>Member discount</span><span className="num text-emerald-600">− {peso(savings)}</span></p>
+              <select
+                value={state.cartVoucher ?? ''}
+                onChange={(e) => dispatch({ type: 'SET_CART_VOUCHER', code: e.target.value || null })}
+                className="h-7 w-full rounded-md border border-slate-200 bg-white px-1.5 text-[10px] text-slate-600"
+              >
+                <option value="">Apply a voucher…</option>
+                {claimed.map((v) => <option key={v.code} value={v.code}>{v.title} · {v.desc}</option>)}
+              </select>
+              {voucher && (
+                <p className={`flex justify-between text-[10px] ${voucherResult?.ok ? 'text-emerald-600' : 'text-rose-500'}`}>
+                  <span>{voucherResult?.ok ? `Voucher ${voucher.code}` : voucherResult?.reason}</span>
+                  <span className="num">{voucherResult?.ok ? `− ${peso(voucherResult.discount)}` : ''}</span>
+                </p>
+              )}
               <p className="flex justify-between text-slate-500"><span>Delivery fee</span><span className="text-slate-400">From ₱50 at checkout</span></p>
-              <p className="flex justify-between border-t border-dashed border-slate-200 pt-1.5 text-[13px] font-semibold"><span>Estimated total</span><span className="num">{peso(memberTotal)}</span></p>
+              <p className="flex justify-between border-t border-dashed border-slate-200 pt-1.5 text-[13px] font-semibold"><span>Estimated total</span><span className="num">{peso(total)}</span></p>
             </div>
-            <Link to="/member-portal/checkout" className="mt-3 flex h-9 items-center justify-center gap-1 rounded-lg bg-brand-600 text-[12px] font-medium text-white hover:bg-brand-700">Proceed to checkout <ArrowRight size={12} /></Link>
+            {selected.length > 0 ? (
+              <Link to="/member-portal/checkout" className="mt-3 flex h-9 items-center justify-center gap-1 rounded-lg bg-brand-600 text-[12px] font-medium text-white hover:bg-brand-700">Proceed to checkout <ArrowRight size={12} /></Link>
+            ) : (
+              <span className="mt-3 flex h-9 items-center justify-center rounded-lg bg-slate-100 text-[12px] font-medium text-slate-400">Select items to checkout</span>
+            )}
             <p className="mt-1.5 text-center text-[8.5px] text-slate-400">Prices include VAT where applicable · demo order</p>
           </div>
         </div>
@@ -362,13 +489,19 @@ export function MemberCheckout() {
   const [instructions, setInstructions] = useState('')
   const [payment, setPayment] = useState('Cash on Pickup')
   const [placed, setPlaced] = useState<OnlineOrder | null>(null)
-  const lines = cartLines(state)
+  const [creditDecision, setCreditDecision] = useState<'Pending' | 'Approved' | 'Declined'>('Pending')
+  const lines = cartLines(state).filter((l) => l.selected)
   if (member.status !== 'Active') return <ShopRestricted status={member.status} name={member.name} />
 
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0)
   const discount = lines.reduce((s, l) => s + (l.lineTotal - l.memberTotal), 0)
   const deliveryFee = fulfillment === 'Delivery' ? DELIVERY_FEE : 0
-  const total = subtotal - discount + deliveryFee
+  const claimed = VOUCHERS.filter((v) => state.claimedVouchers.includes(v.code))
+  const voucher = claimed.find((v) => v.code === state.cartVoucher)
+  const voucherResult = voucher ? voucherDiscountFor(voucher, subtotal - discount, deliveryFee) : null
+  const voucherDiscount = voucherResult?.ok ? voucherResult.discount : 0
+  const finalDelivery = voucherResult?.ok ? voucherResult.delivery : deliveryFee
+  const total = Math.max(0, subtotal - discount + finalDelivery - voucherDiscount)
   const availableCredit = Math.max(0, creditLimit(state, member) - creditUsed(state, member))
   const creditExceeded = payment === 'Cooperative Account Credit' && total > availableCredit
 
@@ -388,6 +521,10 @@ export function MemberCheckout() {
       toast({ tone: 'error', title: 'Credit limit exceeded', message: `Available credit is ${peso(availableCredit)}.` })
       return
     }
+    if (payment === 'Cooperative Account Credit' && creditDecision === 'Declined') {
+      toast({ tone: 'error', title: 'Credit declined', message: 'Choose another payment method or simulate an approval.' })
+      return
+    }
     const items: OrderItem[] = lines.map((l) => ({ code: l.code, name: l.product.name, qty: l.qty, price: l.product.price, memberPrice: Math.round(l.memberTotal / l.qty * 100) / 100 }))
     const seq = state.onlineOrders.length + 1
     const order: OnlineOrder = {
@@ -402,7 +539,7 @@ export function MemberCheckout() {
       deliveryFee,
       total,
       payment,
-      paymentStatus: payment === 'Cooperative Account Credit' ? 'For Approval' : ['GCash', 'Maya', 'Bank Transfer'].includes(payment) ? 'Paid' : 'Pending',
+      paymentStatus: payment === 'Cooperative Account Credit' ? (creditDecision === 'Approved' ? 'Approved' : 'For Approval') : ['GCash', 'Maya', 'Bank Transfer'].includes(payment) ? 'Paid' : 'Pending',
       fulfillment,
       branch: fulfillment === 'Pickup' ? branch : undefined,
       pickupDate: fulfillment === 'Pickup' ? pickupDate : undefined,
@@ -413,6 +550,8 @@ export function MemberCheckout() {
       status: 'Pending Confirmation',
       timeline: [{ status: 'Pending Confirmation', at: '2025-12-19T10:42:00', by: 'Member' }],
       createdAt: '2025-12-19T10:42:00',
+      voucherCode: voucher?.code,
+      voucherDiscount,
     }
     dispatch({ type: 'PLACE_ORDER', order })
     setPlaced(order)
@@ -514,6 +653,13 @@ export function MemberCheckout() {
                   ) : (
                     <p className="mt-1.5 rounded-lg bg-amber-50 px-2 py-1.5 text-[9.5px] text-amber-800">Credit orders require store approval before release (simulated). Your payment status will show <b>For Approval</b>.</p>
                   )}
+                  <div className="mt-2 flex flex-wrap items-center gap-1">
+                    <span className="text-[8.5px] font-medium text-slate-400">Demo decision:</span>
+                    {(['Pending', 'Approved', 'Declined'] as const).map((d) => (
+                      <button key={d} onClick={() => setCreditDecision(d)} className={`rounded px-1.5 py-0.5 text-[8.5px] font-medium ${creditDecision === d ? (d === 'Declined' ? 'bg-rose-600 text-white' : d === 'Approved' ? 'bg-emerald-600 text-white' : 'bg-slate-600 text-white') : 'bg-white text-slate-500 ring-1 ring-inset ring-slate-200'}`}>{d}</button>
+                    ))}
+                    <span className="ml-auto text-[8.5px] text-slate-400">{creditDecision === 'Declined' ? 'Order cannot be placed' : creditDecision === 'Approved' ? 'Will be marked approved' : 'Will be marked for approval'}</span>
+                  </div>
                 </div>
               )}
 
@@ -557,11 +703,18 @@ export function MemberCheckout() {
           <div className="mt-2 space-y-1 text-[11px]">
             <p className="flex justify-between text-slate-500"><span>Subtotal</span><span className="num text-slate-700">{peso(subtotal)}</span></p>
             <p className="flex justify-between text-slate-500"><span>Member discount</span><span className="num text-emerald-600">− {peso(discount)}</span></p>
-            <p className="flex justify-between text-slate-500"><span>Delivery fee</span><span className="num text-slate-700">{deliveryFee ? peso(deliveryFee) : 'Free'}</span></p>
+            <select value={state.cartVoucher ?? ''} onChange={(e) => dispatch({ type: 'SET_CART_VOUCHER', code: e.target.value || null })} className="h-7 w-full rounded-md border border-slate-200 bg-white px-1.5 text-[10px] text-slate-600">
+              <option value="">Apply a voucher…</option>
+              {claimed.map((v) => <option key={v.code} value={v.code}>{v.title} · {v.desc}</option>)}
+            </select>
+            {voucher && (
+              <p className={`flex justify-between text-[10px] ${voucherResult?.ok ? 'text-emerald-600' : 'text-rose-500'}`}><span>Voucher {voucher.code}</span><span className="num">{voucherResult?.ok ? `− ${peso(voucherDiscount)}` : voucherResult?.reason}</span></p>
+            )}
+            <p className="flex justify-between text-slate-500"><span>Delivery fee</span><span className="num text-slate-700">{finalDelivery ? peso(finalDelivery) : 'Free'}</span></p>
             <p className="flex justify-between border-t border-dashed border-slate-200 pt-1.5 text-[13px] font-semibold"><span>Total</span><span className="num">{peso(total)}</span></p>
           </div>
           <div className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[9px] text-slate-500">Member price applied ({state.settings.posDiscount}%). You save {peso(discount)} on this order.</div>
-          {payment === 'Cooperative Account Credit' && <div className={`mt-2 rounded-lg px-2.5 py-1.5 text-[9px] ${creditExceeded ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>{creditExceeded ? 'Credit limit exceeded' : `Available credit after order: ${peso(availableCredit - total)}`}</div>}
+          {payment === 'Cooperative Account Credit' && <div className={`mt-2 rounded-lg px-2.5 py-1.5 text-[9px] ${creditExceeded ? 'bg-rose-50 text-rose-700' : creditDecision === 'Declined' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>{creditExceeded ? 'Credit limit exceeded' : creditDecision === 'Declined' ? 'Credit simulation: declined' : `Available credit after order: ${peso(availableCredit - total)}`}</div>}
         </div>
       </div>
     </div>
