@@ -23,6 +23,7 @@ import { COOP, DEMO_ROLES, MEMBERS } from '../data/demo'
 import { canAccessGroup, findNavItem, HOME_BY_ROLE, visibleGroups } from '../nav'
 import { useRole } from '../lib/role'
 import { AppSwitcher } from './AppSwitcher'
+import { DemoResetButton } from './DemoResetButton'
 import { Avatar, Badge, Button, DemoTag, Dropdown, MenuItem, Modal, useToast } from './ui'
 
 const NOTIFICATIONS = [
@@ -266,6 +267,8 @@ export function AppShell() {
               </button>
 
               <DemoTag label="DEMO MODE" />
+
+              <DemoResetButton />
 
               <AppSwitcher />
 
