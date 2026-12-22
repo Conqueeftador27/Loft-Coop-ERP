@@ -63,7 +63,7 @@ npm run check:filters      # report filter engine (factors, dimensions, balanced
 npm run check:integration  # cross-application workflows and the accounting engine
 ```
 
-Expected: **180/180 screens rendered**, **19/19 filter checks**, **50/50 integration checks**.
+Expected: **180/180 screens rendered**, **19/19 filter checks**, **72/72 integration checks**.
 
 ---
 
@@ -176,7 +176,12 @@ product catalogs. `src/store/demoStore.tsx` implements this as a reducer-backed 
 - A centralized **audit trail** records user, timestamp, module, reference, previous value, new value and status.
 
 ### Demo control and monitoring
-- **Demo Environment** (`/admin/demo`): demo-mode indicator, generate sample member/transactions, clear transactions, reset database, restore defaults, and live views of demo activity, integration events, failed transactions and synchronization status – with confirmations.
+- **Demo Environment** (`/admin/demo`) is the reset control center shared by all three apps:
+  - **Demo session manager** – active session ID, start/end session, session activity with tagged records.
+  - **Scoped reset actions** – *Clear Demo Entries* (keeps sample data, accounts and settings), *Reset Demo Data* (full restore, requires typing `RESET`), and *Restore Default Dataset*, each with confirmation, progress and a result summary (date/time, performed by, records cleared, modules restored, status).
+  - **Auto-cleanup** – enable/disable and choose 30 min / 1 h / 2 h / 4 h / end of day / manual. Inactivity is tracked across ERP, Member Portal and Store tabs via a shared heartbeat, with a 2-minute warning; only demonstration data is ever removed.
+  - **Record tagging** – every action in the session is registered with `is_demo_data`, `demo_session_id`, `created_by`, `created_at`, `resettable` and `data_origin`, and journal/audit/sync entries carry the session ID.
+  - Live views of demo activity, integration events, failed transactions and synchronization status.
 - **Cross-Module Integration Monitor** (`/admin/integration-monitor`): connected modules, processed/successful/pending/failed events, last sync, module pipelines, inspectable event log with retry, audit trail and module map.
 
 Logical data domains include `core_users`, `members`, `membership_records`, `share_capital`,

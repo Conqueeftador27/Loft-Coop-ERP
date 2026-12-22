@@ -3,9 +3,10 @@
 // simulate the shared database so changes made in one application appear in the others.
 
 import type { ReactNode } from 'react'
-import { createContext, useContext, useEffect, useReducer } from 'react'
+import { createContext, useContext, useEffect, useReducer, useRef } from 'react'
 import { LOANS, MEMBERS, PRODUCTS, SAVINGS, SHARE_ACCOUNTS } from '../data/demo'
 import type { Loan, Member, Product, SavingsAccount } from '../data/demo'
+import { useToast } from '../components/ui'
 
 export const DEMO_NOW = '2025-12-19T10:42:00'
 export type ShareAccount = (typeof SHARE_ACCOUNTS)[number]
@@ -34,6 +35,7 @@ export type JournalEntry = {
   lines: JournalLine[]
   status: 'Posted'
   createdAt: string
+  sessionId?: string
 }
 
 export type AuditEntry = {
@@ -45,6 +47,33 @@ export type AuditEntry = {
   previous: string
   next: string
   status: string
+  sessionId?: string
+}
+
+export type DemoRecordRef = {
+  id: string
+  entity: string
+  module: string
+  isDemoData: true
+  sessionId: string
+  createdBy: string
+  createdAt: string
+  resettable: true
+  dataOrigin: 'demo'
+}
+
+export type DemoSession = { id: string; startedAt: string; startedBy: string; active: boolean; records: DemoRecordRef[] }
+
+export type AutoCleanup = { enabled: boolean; interval: '30m' | '1h' | '2h' | '4h' | 'daily' | 'manual' }
+
+export type ResetLog = {
+  id: string
+  timestamp: string
+  user: string
+  action: 'Reset Demo Data' | 'Clear Demo Entries' | 'Restore Default Dataset' | 'Auto Cleanup' | 'Start Session' | 'End Session'
+  recordsCleared: number
+  modulesRestored: string[]
+  status: 'Success' | 'Failed'
 }
 
 export type PosLine = { code: string; name: string; qty: number; price: number; cost: number }
@@ -69,7 +98,7 @@ export type PosSale = {
 
 export type StockMovement = { id: string; date: string; code: string; name: string; type: 'Sale' | 'Stock In' | 'Adjustment' | 'Return' | 'Transfer'; qty: number; reference: string; user: string }
 
-export type SyncLog = { id: string; timestamp: string; source: 'Member Portal' | 'Consumer Store' | 'ERP'; target: string; event: string; records: number; status: 'Success' | 'Failed' | 'Pending'; message?: string }
+export type SyncLog = { id: string; timestamp: string; source: 'Member Portal' | 'Consumer Store' | 'ERP'; target: string; event: string; records: number; status: 'Success' | 'Failed' | 'Pending'; message?: string; sessionId?: string }
 
 export type MemberNotification = { id: string; memberId: string; title: string; body: string; date: string; read: boolean; type: 'Loan' | 'Payment' | 'Announcement' | 'Transaction' }
 
@@ -119,6 +148,10 @@ export type DemoState = {
   cashDrawer: { opening: number; in: number; out: number; status: 'Open' | 'Closed' }
   journal: JournalEntry[]
   auditLog: AuditEntry[]
+  demoSession: DemoSession
+  autoCleanup: AutoCleanup
+  resetHistory: ResetLog[]
+  lastActivityAt: string
 }
 
 export type DemoAction =
@@ -153,6 +186,12 @@ export type DemoAction =
   | { type: 'UPDATE_APP'; id: ConnectedApp['id']; patch: Partial<ConnectedApp> }
   | { type: 'RETRY_SYNC'; logId: string }
   | { type: 'UPDATE_SETTINGS'; patch: Partial<DemoSettings> }
+  | { type: 'START_DEMO_SESSION'; user: string }
+  | { type: 'END_DEMO_SESSION'; user: string }
+  | { type: 'RESET_DEMO_DATA'; user: string; scope?: 'full' | 'entries' | 'default'; simulateFailure?: boolean }
+  | { type: 'CONFIGURE_AUTO_CLEANUP'; patch: Partial<AutoCleanup> }
+  | { type: 'AUTO_CLEANUP'; now: number; lastActivity: number }
+  | { type: 'TOUCH_ACTIVITY'; at: string }
   | { type: 'RESET' }
 
 /* --------------------------------- seeding --------------------------------- */
@@ -293,6 +332,10 @@ export function seedState(): DemoState {
       { id: 'AUD-00002', timestamp: '2025-12-04T15:30:00', user: 'Jocelyn R. Fernandez', module: 'Loan Management', reference: 'CV-220114', previous: 'For Release', next: 'Released / Disbursed', status: 'Approved' },
       { id: 'AUD-00001', timestamp: '2025-12-04T10:02:00', user: 'Kevin A. Mercado', module: 'Membership', reference: 'M-2016-0001', previous: 'Email: mel.delacruz@gmail.com', next: 'Email: maria.delacruz@deped.gov.ph', status: 'Approved' },
     ],
+    demoSession: { id: 'DS-2025-001', startedAt: '2025-12-19T08:00:00', startedBy: 'Rebecca V. Tolentino', active: true, records: [] },
+    autoCleanup: { enabled: false, interval: '2h' },
+    resetHistory: [{ id: 'RS-0001', timestamp: '2025-12-19T08:00:00', user: 'Rebecca V. Tolentino', action: 'Start Session', recordsCleared: 0, modulesRestored: [], status: 'Success' }],
+    lastActivityAt: '2025-12-19T10:42:00',
   }
 }
 
@@ -337,17 +380,17 @@ const postJournal = (state: DemoState, input: { source: string; sourceRef: strin
     const failed: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: 'ERP', target: 'Accounting · General Journal', event: `Unbalanced entry rejected (${input.sourceRef})`, records: 1, status: 'Failed', message: `Debits ${debit} ≠ credits ${credit}` }
     return { ...state, syncLogs: [failed, ...state.syncLogs] }
   }
-  const entry: JournalEntry = { id: `JE-2025-${String(state.journal.length + 1).padStart(4, '0')}`, date: DEMO_NOW.slice(0, 10), source: input.source, sourceRef: input.sourceRef, description: input.description, lines: input.lines.filter((l) => l.debit !== 0 || l.credit !== 0), status: 'Posted', createdAt: DEMO_NOW }
+  const entry: JournalEntry = { id: `JE-2025-${String(state.journal.length + 1).padStart(4, '0')}`, date: DEMO_NOW.slice(0, 10), source: input.source, sourceRef: input.sourceRef, description: input.description, lines: input.lines.filter((l) => l.debit !== 0 || l.credit !== 0), status: 'Posted', createdAt: DEMO_NOW, sessionId: state.demoSession.id }
   return { ...state, journal: [entry, ...state.journal] }
 }
 
 const addSync = (state: DemoState, input: { source: SyncLog['source']; target: string; event: string; records?: number; status?: SyncLog['status']; message?: string }): DemoState => {
-  const log: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: input.source, target: input.target, event: input.event, records: input.records ?? 1, status: input.status ?? 'Success', message: input.message }
+  const log: SyncLog = { id: logId(state), timestamp: DEMO_NOW, source: input.source, target: input.target, event: input.event, records: input.records ?? 1, status: input.status ?? 'Success', message: input.message, sessionId: state.demoSession.id }
   return { ...state, syncLogs: [log, ...state.syncLogs] }
 }
 
 const writeAudit = (state: DemoState, input: { user: string; module: string; reference: string; previous: string; next: string; status?: string }): DemoState => {
-  const entry: AuditEntry = { id: `AUD-${String(state.auditLog.length + 1).padStart(5, '0')}`, timestamp: DEMO_NOW, user: input.user, module: input.module, reference: input.reference, previous: input.previous, next: input.next, status: input.status ?? 'Completed' }
+  const entry: AuditEntry = { id: `AUD-${String(state.auditLog.length + 1).padStart(5, '0')}`, timestamp: DEMO_NOW, user: input.user, module: input.module, reference: input.reference, previous: input.previous, next: input.next, status: input.status ?? 'Completed', sessionId: state.demoSession.id }
   return { ...state, auditLog: [entry, ...state.auditLog] }
 }
 
@@ -370,7 +413,71 @@ export function accountBalances(entries: JournalEntry[]) {
   return [...map.values()].sort((a, b) => a.account.localeCompare(b.account))
 }
 
-export function demoReducer(state: DemoState, action: DemoAction): DemoState {
+/* ------------------------- demo session control --------------------------- */
+
+export const AUTO_CLEANUP_MS: Record<AutoCleanup['interval'], number> = {
+  '30m': 30 * 60_000,
+  '1h': 60 * 60_000,
+  '2h': 2 * 60 * 60_000,
+  '4h': 4 * 60 * 60_000,
+  daily: 24 * 60 * 60_000,
+  manual: Number.POSITIVE_INFINITY,
+}
+
+export const AUTO_CLEANUP_OPTIONS: { value: AutoCleanup['interval']; label: string }[] = [
+  { value: '30m', label: 'After 30 minutes of inactivity' },
+  { value: '1h', label: 'After 1 hour of inactivity' },
+  { value: '2h', label: 'After 2 hours of inactivity' },
+  { value: '4h', label: 'After 4 hours of inactivity' },
+  { value: 'daily', label: 'At the end of each day' },
+  { value: 'manual', label: 'Manual reset only' },
+]
+
+export const cleanupDue = (auto: AutoCleanup, lastActivity: number, now: number) => auto.enabled && auto.interval !== 'manual' && now - lastActivity >= AUTO_CLEANUP_MS[auto.interval]
+
+const nextSessionId = (state: DemoState) => `DS-2025-${String(state.resetHistory.length + 1).padStart(3, '0')}`
+const nextResetId = (state: DemoState) => `RS-${String(state.resetHistory.length + 1).padStart(4, '0')}`
+
+/** Atomic reset. Either the full baseline is restored or the state is left untouched. */
+const resetDemo = (state: DemoState, scope: 'full' | 'entries' | 'default', user: string, opts: { simulateFailure?: boolean; label?: ResetLog['action'] } = {}): DemoState => {
+  const baseline = seedState()
+  const label: ResetLog['action'] = opts.label ?? (scope === 'entries' ? 'Clear Demo Entries' : scope === 'default' ? 'Restore Default Dataset' : 'Reset Demo Data')
+  const makeLog = (status: ResetLog['status'], cleared: number, modules: string[]): ResetLog => ({ id: nextResetId(state), timestamp: DEMO_NOW, user, action: label, recordsCleared: cleared, modulesRestored: modules, status })
+
+  if (opts.simulateFailure) return { ...state, resetHistory: [makeLog('Failed', 0, []), ...state.resetHistory] }
+
+  const records = state.demoSession?.records ?? []
+  const modules = [...new Set(records.map((r) => r.module))]
+  const entry = makeLog('Success', records.length, modules.length ? modules : ['All modules'])
+  const session: DemoSession = { id: nextSessionId(state), startedAt: DEMO_NOW, startedBy: user, active: true, records: [] }
+  const common = { demoSession: session, resetHistory: [entry, ...state.resetHistory], lastActivityAt: DEMO_NOW, autoCleanup: state.autoCleanup, settings: state.settings, apps: state.apps }
+
+  if (scope === 'entries') {
+    return {
+      ...state,
+      ...common,
+      members: baseline.members,
+      savings: baseline.savings,
+      shares: baseline.shares,
+      loans: baseline.loans,
+      products: baseline.products,
+      ledger: baseline.ledger,
+      posSales: baseline.posSales,
+      movements: baseline.movements,
+      syncLogs: baseline.syncLogs,
+      notifications: baseline.notifications,
+      tickets: baseline.tickets,
+      requests: baseline.requests,
+      shifts: baseline.shifts,
+      journal: baseline.journal,
+      auditLog: baseline.auditLog,
+      cashDrawer: baseline.cashDrawer,
+    }
+  }
+  return { ...baseline, ...common }
+}
+
+function baseReducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
     case 'MEMBER_LOGIN':
       return { ...state, memberSessionId: action.memberId }
@@ -693,12 +800,87 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       return { ...state, posSales: seed.posSales, movements: seed.movements, ledger: seed.ledger, syncLogs: seed.syncLogs, journal: seed.journal, auditLog: seed.auditLog, notifications: seed.notifications, cashDrawer: seed.cashDrawer, shifts: seed.shifts }
     }
 
+    case 'START_DEMO_SESSION':
+      return resetDemo(state, 'full', action.user, { label: 'Start Session' })
+
+    case 'END_DEMO_SESSION':
+      return {
+        ...state,
+        demoSession: { ...state.demoSession, active: false },
+        resetHistory: [{ id: nextResetId(state), timestamp: DEMO_NOW, user: action.user, action: 'End Session', recordsCleared: 0, modulesRestored: [], status: 'Success' }, ...state.resetHistory],
+      }
+
+    case 'RESET_DEMO_DATA':
+      return resetDemo(state, action.scope ?? 'full', action.user, { simulateFailure: action.simulateFailure })
+
+    case 'CONFIGURE_AUTO_CLEANUP':
+      return { ...state, autoCleanup: { ...state.autoCleanup, ...action.patch } }
+
+    case 'AUTO_CLEANUP':
+      if (!cleanupDue(state.autoCleanup, action.lastActivity, action.now)) return state
+      return resetDemo(state, 'entries', 'Auto-cleanup', { label: 'Auto Cleanup' })
+
+    case 'TOUCH_ACTIVITY':
+      return { ...state, lastActivityAt: action.at }
+
     case 'RESET':
       return seedState()
 
     default:
       return state
   }
+}
+
+/* --------------------- demo record tagging wrapper ----------------------- */
+
+const MUTATING_ACTIONS = new Set<DemoAction['type']>([
+  'POS_SALE', 'VOID_SALE', 'SUBMIT_LOAN', 'PAY_LOAN', 'SAVINGS_DEPOSIT', 'MEMBER_REQUEST', 'SUPPORT_TICKET',
+  'ADD_MEMBER', 'UPDATE_MEMBER_STATUS', 'SHARE_CONTRIBUTION', 'SAVINGS_WITHDRAWAL', 'APPROVE_LOAN', 'DISBURSE_LOAN',
+  'RECEIVE_PO', 'POST_PAYROLL', 'POST_DEPRECIATION', 'OPEN_SHIFT', 'CLOSE_SHIFT', 'CASH_MOVEMENT', 'UPDATE_APP',
+  'RETRY_SYNC', 'UPDATE_SETTINGS',
+])
+
+const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
+  POS_SALE: 'Consumer Store / POS',
+  VOID_SALE: 'Consumer Store / POS',
+  SUBMIT_LOAN: 'Loan Management',
+  APPROVE_LOAN: 'Loan Management',
+  DISBURSE_LOAN: 'Loan Management',
+  PAY_LOAN: 'Loan Management',
+  SAVINGS_DEPOSIT: 'Savings & Deposits',
+  SAVINGS_WITHDRAWAL: 'Savings & Deposits',
+  SHARE_CONTRIBUTION: 'Share Capital',
+  ADD_MEMBER: 'Membership',
+  UPDATE_MEMBER_STATUS: 'Membership',
+  MEMBER_REQUEST: 'Membership',
+  SUPPORT_TICKET: 'Member Services',
+  RECEIVE_PO: 'Procurement & Inventory',
+  POST_PAYROLL: 'Human Resources',
+  POST_DEPRECIATION: 'Fixed Assets',
+  OPEN_SHIFT: 'Cash Management',
+  CLOSE_SHIFT: 'Cash Management',
+  CASH_MOVEMENT: 'Cash Management',
+  UPDATE_APP: 'System Administration',
+  RETRY_SYNC: 'System Administration',
+  UPDATE_SETTINGS: 'System Administration',
+}
+
+export function demoReducer(state: DemoState, action: DemoAction): DemoState {
+  const next = baseReducer(state, action)
+  if (next === state || !MUTATING_ACTIONS.has(action.type)) return next
+  const session = next.demoSession
+  const record: DemoRecordRef = {
+    id: `DR-${String(session.records.length + 1).padStart(4, '0')}`,
+    entity: action.type,
+    module: ACTION_MODULE[action.type] ?? 'General',
+    isDemoData: true,
+    sessionId: session.id,
+    createdBy: session.startedBy,
+    createdAt: DEMO_NOW,
+    resettable: true,
+    dataOrigin: 'demo',
+  }
+  return { ...next, demoSession: { ...session, records: [record, ...session.records] }, lastActivityAt: DEMO_NOW }
 }
 
 /* ------------------------------- provider -------------------------------- */
@@ -711,7 +893,7 @@ const loadState = (): DemoState => {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState
-      if (parsed && Array.isArray(parsed.members) && parsed.members.length) return parsed
+      if (parsed && Array.isArray(parsed.members) && parsed.members.length) return { ...seedState(), ...parsed }
     }
   } catch {
     // ignore malformed storage
@@ -723,6 +905,9 @@ const DemoCtx = createContext<{ state: DemoState; dispatch: React.Dispatch<DemoA
 
 export function DemoProvider({ children, initial }: { children: ReactNode; initial?: Partial<DemoState> }) {
   const [state, dispatch] = useReducer(demoReducer, initial, (init) => ({ ...loadState(), ...init }))
+  const toast = useToast()
+  const stateRef = useRef(state)
+  stateRef.current = state
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
@@ -730,6 +915,59 @@ export function DemoProvider({ children, initial }: { children: ReactNode; initi
       // storage may be unavailable (private mode / file://)
     }
   }, [state])
+
+  // Shared inactivity monitor: the heartbeat lives in localStorage so one active
+  // tab/window keeps the whole presentation session alive.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const KEY = 'loft-demo-last-activity'
+    const mark = () => {
+      try {
+        window.localStorage.setItem(KEY, String(Date.now()))
+      } catch {
+        // ignore
+      }
+    }
+    mark()
+    let lastMark = 0
+    let warned = false
+    const onActivity = () => {
+      const now = Date.now()
+      if (now - lastMark > 10_000) {
+        lastMark = now
+        mark()
+        warned = false
+      }
+    }
+    window.addEventListener('pointerdown', onActivity, { passive: true })
+    window.addEventListener('keydown', onActivity)
+    const timer = window.setInterval(() => {
+      const auto = stateRef.current.autoCleanup
+      if (!auto.enabled || auto.interval === 'manual') return
+      let lastActivity = Date.now()
+      try {
+        lastActivity = Number(window.localStorage.getItem(KEY) ?? Date.now())
+      } catch {
+        // ignore
+      }
+      const remaining = AUTO_CLEANUP_MS[auto.interval] - (Date.now() - lastActivity)
+      if (remaining <= 0) {
+        dispatch({ type: 'AUTO_CLEANUP', now: Date.now(), lastActivity })
+        mark()
+        warned = false
+        toast({ tone: 'warning', title: 'Demo environment auto-cleaned', message: 'The inactive demo session was restored to the baseline dataset.' })
+      } else if (remaining <= 120_000 && !warned) {
+        warned = true
+        toast({ tone: 'warning', title: 'Auto-cleanup in 2 minutes', message: 'Interact with the demo to keep the current session.' })
+      }
+    }, 30_000)
+    return () => {
+      window.removeEventListener('pointerdown', onActivity)
+      window.removeEventListener('keydown', onActivity)
+      window.clearInterval(timer)
+    }
+  }, [toast])
+
   return <DemoCtx.Provider value={{ state, dispatch }}>{children}</DemoCtx.Provider>
 }
 

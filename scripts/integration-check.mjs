@@ -168,6 +168,92 @@ try {
   assert(finalTotals.balanced, `all ${g.journal.length} journal entries in the environment are balanced`)
   assert(new Set(g.journal.map((j) => j.sourceRef)).size === g.journal.length, 'journal source references are unique (no duplicate postings)')
 
+  // ==================== Demo reset & auto-cleanup ====================
+  const baseline = store.seedState()
+  const mkSale = (stateIn, receiptNo, memberId) => {
+    const p = stateIn.products[0]
+    const total = p.price
+    const m = stateIn.members.find((x) => x.id === memberId)
+    return {
+      id: `PS-${receiptNo}`, receiptNo, datetime: store.DEMO_NOW, cashier: 'QA Tester',
+      memberId, memberName: m?.name,
+      lines: [{ code: p.code, name: p.name, qty: 1, price: p.price, cost: p.cost }],
+      subtotal: total, discount: 0, tax: 0, total, payment: 'Cash', tendered: total, change: 0, status: 'Completed',
+    }
+  }
+
+  // TEST 1 – register a member, then reset
+  let t1 = store.demoReducer(store.seedState(), { type: 'ADD_MEMBER', member: { name: 'Reset Test Member', phone: '0917-000-0000', email: 'reset@test', branch: 'Main Office', category: 'Regular', initialShare: 1000, initialSavings: 500 } })
+  assert(t1.members.length === baseline.members.length + 1, 'TEST 1: registration adds one member')
+  assert(t1.demoSession.records.length > 0 && t1.demoSession.records[0].isDemoData === true && t1.demoSession.records[0].sessionId === t1.demoSession.id, 'demo records are tagged with shared session metadata')
+  t1 = store.demoReducer(t1, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full' })
+  assert(t1.members.length === baseline.members.length && !t1.members.some((m) => m.name === 'Reset Test Member'), 'TEST 1: new member disappears and sample members remain after reset')
+
+  // TEST 2 – savings deposit, then reset
+  let t2 = store.seedState()
+  const acct2 = t2.savings[0]
+  const owner2 = t2.members.find((m) => m.name === acct2.member)
+  const bal2 = acct2.balance
+  const je2 = t2.journal.length
+  t2 = store.demoReducer(t2, { type: 'SAVINGS_DEPOSIT', memberId: owner2.id, accountId: acct2.id, amount: 1234, orNo: 'OR-RESET-1', method: 'Cash' })
+  assert(t2.savings.find((a) => a.id === acct2.id).balance === bal2 + 1234 && t2.journal.length === je2 + 1, 'TEST 2: deposit updates balance and accounting')
+  t2 = store.demoReducer(t2, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full' })
+  assert(t2.savings.find((a) => a.id === acct2.id).balance === bal2 && t2.journal.length === je2, 'TEST 2: reset restores the original savings balance and journal')
+
+  // TEST 3 – approve/disburse a loan, then reset
+  let t3 = store.seedState()
+  const app3 = t3.loans.find((l) => l.approval === 'Pending' && !l.released)
+  t3 = store.demoReducer(t3, { type: 'APPROVE_LOAN', loanId: app3.id, decision: 'Approved', approver: 'GM' })
+  t3 = store.demoReducer(t3, { type: 'DISBURSE_LOAN', loanId: app3.id })
+  assert(t3.loans.find((l) => l.id === app3.id).status === 'Released', 'TEST 3: demo loan becomes active')
+  t3 = store.demoReducer(t3, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full' })
+  assert(JSON.stringify(t3.loans) === JSON.stringify(baseline.loans), 'TEST 3: loan portfolio returns to baseline after reset')
+
+  // TEST 4 – receive inventory + POS sale, then reset
+  let t4 = store.seedState()
+  const stock4 = t4.products[0].stock
+  t4 = store.demoReducer(t4, { type: 'RECEIVE_PO', poNo: 'PO-RESET-1', supplier: 'QA Supplier', amount: 1000, items: [{ code: t4.products[0].code, qty: 3 }] })
+  t4 = store.demoReducer(t4, { type: 'POS_SALE', sale: mkSale(t4, 'POS-RESET-1') })
+  assert(t4.products[0].stock === stock4 + 3 - 1, 'TEST 4: receiving and sale update stock')
+  t4 = store.demoReducer(t4, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full' })
+  assert(t4.products[0].stock === stock4, 'TEST 4: original stock quantities restored after reset')
+
+  // TEST 5 – entries from several modules, then reset
+  let t5 = store.seedState()
+  t5 = store.demoReducer(t5, { type: 'POST_DEPRECIATION', period: 'QA', amount: 500 })
+  t5 = store.demoReducer(t5, { type: 'POST_PAYROLL', period: 'QA', gross: 1000, net: 800, deductions: 200 })
+  assert(store.journalTotals(t5.journal).balanced, 'TEST 5: multi-module entries are balanced')
+  t5 = store.demoReducer(t5, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full' })
+  assert(t5.journal.length === baseline.journal.length && store.journalTotals(t5.journal).balanced, 'TEST 5: accounting baseline restored after reset')
+
+  // TEST 6 – records from both apps, then reset
+  let t6 = store.demoReducer(store.seedState(), { type: 'MEMBER_LOGIN', memberId: 'M-2016-0001' })
+  t6 = store.demoReducer(t6, { type: 'STORE_LOGIN', user: store.STORE_USERS[0] })
+  t6 = store.demoReducer(t6, { type: 'POS_SALE', sale: mkSale(t6, 'POS-RESET-2', 'M-2016-0001') })
+  const t6Entries = store.demoReducer(t6, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'entries' })
+  assert(t6Entries.memberSessionId === t6.memberSessionId && t6Entries.storeSession?.role === 'Cashier', 'TEST 6: clear entries keeps app sessions')
+  assert(JSON.stringify(t6Entries.products) === JSON.stringify(baseline.products) && JSON.stringify(t6Entries.posSales) === JSON.stringify(baseline.posSales), 'TEST 6: both apps return to baseline data')
+  const t6Full = store.demoReducer(t6, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full' })
+  assert(t6Full.memberSessionId === null && t6Full.storeSession === null, 'TEST 6: full reset returns apps to signed-out baseline')
+
+  // TEST 7 – auto-cleanup rules
+  const now7 = Date.now()
+  const cfg7 = { enabled: true, interval: '1h' }
+  assert(store.cleanupDue(cfg7, now7 - 2 * 60 * 60 * 1000, now7), 'TEST 7: expired session is due for cleanup')
+  assert(!store.cleanupDue(cfg7, now7 - 5 * 60 * 1000, now7), 'TEST 7: active session is never cleaned')
+  assert(!store.cleanupDue({ enabled: false, interval: '1h' }, now7 - 2 * 60 * 60 * 1000, now7), 'TEST 7: disabled cleanup does nothing')
+  assert(!store.cleanupDue({ enabled: true, interval: 'manual' }, now7 - 9 * 60 * 60 * 1000, now7), 'TEST 7: manual mode never auto-cleans')
+  const t7 = { ...store.seedState(), autoCleanup: cfg7 }
+  assert(store.demoReducer(t7, { type: 'AUTO_CLEANUP', now: now7, lastActivity: now7 - 60_000 }).syncLogs.length === t7.syncLogs.length, 'TEST 7: recent heartbeat prevents automatic reset')
+  assert(store.demoReducer(t7, { type: 'AUTO_CLEANUP', now: now7, lastActivity: now7 - 3 * 60 * 60 * 1000 }).resetHistory[0].action === 'Auto Cleanup', 'TEST 7: expired session triggers an automatic cleanup')
+
+  // TEST 8 – simulated reset failure leaves the environment untouched
+  let t8 = store.demoReducer(store.seedState(), { type: 'ADD_MEMBER', member: { name: 'Rollback Test', phone: '0917', email: 'r@t', branch: 'Main Office', category: 'Regular' } })
+  const before8 = JSON.stringify(t8.members)
+  t8 = store.demoReducer(t8, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full', simulateFailure: true })
+  assert(JSON.stringify(t8.members) === before8, 'TEST 8: failed reset leaves data unchanged (no partial reset)')
+  assert(t8.resetHistory[0].status === 'Failed', 'TEST 8: failed reset is logged')
+
   console.log(checks.map((c) => `PASS  ${c}`).join('\n'))
   if (failures.length) {
     console.log(`\n${failures.length} FAILED:`)
