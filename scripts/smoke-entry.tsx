@@ -25,6 +25,7 @@ import { StoreAdmin, StoreCash, StoreDashboard, StoreInventory, StoreLayout, Sto
 import { StorePos } from '../src/apps/store/StorePos'
 import { ErpLogin } from '../src/apps/erp/ErpLogin'
 import { MobilePreview } from '../src/apps/MobilePreview'
+import { Workspace } from '../src/pages/Workspace'
 import { ConnectedApplications } from '../src/apps/erp/ConnectedApplications'
 import { AccountingJournal } from '../src/pages/AccountingJournal'
 import { IntegrationMonitor } from '../src/pages/IntegrationMonitor'
@@ -89,6 +90,8 @@ export async function run() {
   test('AccountingJournal (live engine)', wrap('/accounting/journal', <AccountingJournal />))
   test('ErpLogin', wrap('/erp', <ErpLogin />))
   test('MobilePreview', wrap('/mobile-apps', <MobilePreview />))
+  test('Workspace (home)', wrap('/workspace', <Workspace />))
+  test('Workspace (tasks)', wrap('/workspace/tasks', <Workspace />))
 
   // ---- Member Portal ----
   test('MemberLogin', wrap('/member-portal/login', <MemberLogin />))

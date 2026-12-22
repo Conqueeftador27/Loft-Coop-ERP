@@ -12,6 +12,7 @@
     "check:render": "node scripts/smoke.mjs",
     "check:filters": "node scripts/filter-check.mjs",
     "check:integration": "node scripts/integration-check.mjs",
+    "check:nav": "node scripts/nav-check.mjs",
     "build:standalone": "npm run build && node scripts/make-standalone.mjs"
   },
   "dependencies": {

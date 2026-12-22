@@ -58,12 +58,14 @@ the same deployment at `/member-portal` and `/consumer-store`.
 
 ```powershell
 npm run check:routes       # every sidebar item resolves to a screen; no duplicate paths
-npm run check:render       # SSR-renders all 180 screens and reports runtime errors
+npm run check:render       # SSR-renders all 185 screens and reports runtime errors
 npm run check:filters      # report filter engine (factors, dimensions, balanced totals)
 npm run check:integration  # cross-application workflows and the accounting engine
+npm run check:nav          # role-based navigation, multi-role union, permissions, preferences
 ```
 
-Expected: **183/183 screens rendered**, **19/19 filter checks**, **82/82 integration checks**.
+Expected: **185/185 screens rendered**, **19/19 filter checks**, **82/82 integration checks**,
+**25/25 navigation checks**.
 
 ---
 
@@ -121,7 +123,8 @@ Member-credit sales require supervisor authorization: demo PIN `2468`.
 ## 5. What is included
 
 ### A. LOFT COOP ERP (administration)
-144 navigable sidebar screens across 15 module groups:
+158 navigable sidebar screens, organized into five role-based sections:
+My Workspace · Cooperative Operations · Finance · Administration · System.
 Dashboards · Membership · Share Capital · Savings & Deposits · Loan Management · Collections ·
 Accounting & Finance · Procurement · Inventory & Warehouse · Human Resources · Fixed Assets ·
 Governance & Compliance · Reports & Analytics · System Administration · **Connected Applications**.
@@ -129,6 +132,20 @@ Governance & Compliance · Reports & Analytics · System Administration · **Con
 Member Portal and Consumer Store/POS were removed from the ERP primary navigation – they are
 standalone products managed through **System Administration → Connected Applications**.
 Legacy back-office POS routes (`/pos/*`) are preserved but unlisted.
+
+#### Role-based navigation (ERP)
+- **Five sections:** My Workspace, Cooperative Operations, Finance, Administration, System.
+- **Role filtering:** each group and selected items declare allowed roles; the sidebar is built from
+  the signed-in role, and multi-role unions are supported without duplicates.
+- **My Workspace:** dashboard, tasks, pending approvals, notifications, favorites and recently visited
+  pages – tasks are derived from real demo records (loan evaluations, membership applications,
+  installment applications, member requests, low stock).
+- **Personalization:** favorites (star in the top bar), recently visited pages and expanded groups are
+  persisted per demo role.
+- **Global search (Ctrl+K):** searches authorized screens, members, loans and POS receipts with
+  keyboard navigation; unauthorized records never appear.
+- **Collapsible groups and icon-only sidebar** with tooltips; the active group expands automatically.
+- **Breadcrumbs** follow the sidebar hierarchy (section → group → page).
 
 ### B. LOFT MEMBER PORTAL (standalone)
 Own branding, login and responsive member-first navigation:

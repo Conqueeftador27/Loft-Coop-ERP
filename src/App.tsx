@@ -24,6 +24,7 @@ import { RolesPermissions } from './pages/RolesPermissions'
 import { DemoConfiguration } from './pages/DemoConfiguration'
 import { PosTerminal } from './pages/PosTerminal'
 import { BranchDashboard, ExecutiveDashboard, FinancialDashboard, LoanPortfolioDashboard, MembershipDashboard } from './pages/Dashboards'
+import { Workspace } from './pages/Workspace'
 import { MODULE_PAGES } from './pages/registry'
 
 function NotFound() {
@@ -50,6 +51,9 @@ export default function App() {
               {/* LOFT COOP ERP (administration) */}
               <Route element={<AppShell />}>
                 <Route path="/" element={<Navigate to="/dashboard/executive" replace />} />
+
+                <Route path="/workspace" element={<Workspace />} />
+                <Route path="/workspace/*" element={<Workspace />} />
 
                 {/* Dashboards */}
                 <Route path="/dashboard/executive" element={<ExecutiveDashboard />} />

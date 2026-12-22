@@ -16,21 +16,46 @@ import {
   ScanLine,
   Settings2,
   ShieldCheck,
+  Store,
   UserRound,
   Users,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
-export type NavItem = { label: string; path: string; badge?: string }
+export type SectionId = 'workspace' | 'operations' | 'finance' | 'administration' | 'system'
+export type NavItem = { label: string; path: string; badge?: string; roles?: string[] }
 export type NavGroup = { id: string; label: string; icon: LucideIcon; items: NavItem[]; roles: string[] }
+export type NavSection = { id: SectionId; label: string; hint?: string }
+
+export const NAV_SECTIONS: NavSection[] = [
+  { id: 'workspace', label: 'My Workspace', hint: 'Your day at a glance' },
+  { id: 'operations', label: 'Cooperative Operations', hint: 'Members, credit and the store' },
+  { id: 'finance', label: 'Finance', hint: 'Accounting, collections and assets' },
+  { id: 'administration', label: 'Administration', hint: 'People, governance and reports' },
+  { id: 'system', label: 'System', hint: 'Access control and configuration' },
+]
 
 const ALL_ADMIN = ['super-admin', 'gm', 'accounting', 'loan-officer', 'cashier', 'membership', 'inventory', 'board']
 
 export const NAV_GROUPS: NavGroup[] = [
   {
+    id: 'workspace',
+    label: 'My Workspace',
+    icon: LayoutDashboard,
+    roles: ALL_ADMIN,
+    items: [
+      { label: 'Dashboard', path: '/workspace' },
+      { label: 'My Tasks', path: '/workspace/tasks' },
+      { label: 'Pending Approvals', path: '/workspace/approvals' },
+      { label: 'Notifications', path: '/workspace/notifications' },
+      { label: 'Favorites', path: '/workspace/favorites' },
+      { label: 'Recently Visited', path: '/workspace/recent' },
+    ],
+  },
+  {
     id: 'dashboard',
     label: 'Dashboards',
-    icon: LayoutDashboard,
+    icon: Gauge,
     roles: ALL_ADMIN,
     items: [
       { label: 'Executive Overview', path: '/dashboard/executive' },
@@ -47,11 +72,11 @@ export const NAV_GROUPS: NavGroup[] = [
     roles: ['super-admin', 'gm', 'membership', 'loan-officer', 'cashier'],
     items: [
       { label: 'Member Directory', path: '/membership/directory' },
-      { label: 'Register New Member', path: '/membership/register' },
+      { label: 'Register New Member', path: '/membership/register', roles: ['super-admin', 'gm', 'membership'] },
       { label: 'Membership Applications', path: '/membership/applications', badge: '4' },
       { label: 'Member Categories', path: '/membership/categories' },
       { label: 'Member Status', path: '/membership/status' },
-      { label: 'Member Documents', path: '/membership/documents' },
+      { label: 'Member Documents', path: '/membership/documents', roles: ['super-admin', 'gm', 'membership'] },
       { label: 'Membership Certificates', path: '/membership/certificates' },
       { label: 'Beneficiaries', path: '/membership/beneficiaries' },
       { label: 'Member Transaction History', path: '/membership/transactions' },
@@ -86,7 +111,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Special Savings', path: '/savings/special' },
       { label: 'Time Deposits', path: '/savings/time-deposits' },
       { label: 'Deposit Transactions', path: '/savings/transactions' },
-      { label: 'Withdrawal Requests', path: '/savings/withdrawals', badge: '2' },
+      { label: 'Withdrawal Requests', path: '/savings/withdrawals', badge: '2', roles: ['super-admin', 'gm', 'cashier', 'accounting'] },
       { label: 'Interest Computation', path: '/savings/interest' },
       { label: 'Dormant Accounts', path: '/savings/dormant' },
       { label: 'Savings Statements', path: '/savings/statements' },
@@ -104,8 +129,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Installment Financing', path: '/loans/installments' },
       { label: 'Credit Investigation', path: '/loans/credit-investigation' },
       { label: 'Loan Evaluation', path: '/loans/evaluation' },
-      { label: 'Approval Queue', path: '/loans/approvals', badge: '3' },
-      { label: 'Loan Disbursement', path: '/loans/disbursement' },
+      { label: 'Approval Queue', path: '/loans/approvals', badge: '3', roles: ['super-admin', 'gm', 'loan-officer'] },
+      { label: 'Loan Disbursement', path: '/loans/disbursement', roles: ['super-admin', 'gm', 'loan-officer', 'accounting'] },
       { label: 'Amortization Schedules', path: '/loans/amortization' },
       { label: 'Loan Payments', path: '/loans/payments' },
       { label: 'Loan Restructuring', path: '/loans/restructuring' },
@@ -148,12 +173,20 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Accounts Receivable', path: '/accounting/receivable' },
       { label: 'Bank Accounts', path: '/accounting/banks' },
       { label: 'Bank Reconciliation', path: '/accounting/reconciliation' },
+      { label: 'Budget Management', path: '/accounting/budget' },
+      { label: 'Financial Period Closing', path: '/accounting/closing' },
+    ],
+  },
+  {
+    id: 'financial-statements',
+    label: 'Financial Statements',
+    icon: BarChart3,
+    roles: ['super-admin', 'gm', 'accounting', 'board'],
+    items: [
       { label: 'Trial Balance', path: '/accounting/trial-balance' },
       { label: 'Income Statement', path: '/accounting/income-statement' },
       { label: 'Balance Sheet', path: '/accounting/balance-sheet' },
       { label: 'Cash Flow Statement', path: '/accounting/cash-flow' },
-      { label: 'Budget Management', path: '/accounting/budget' },
-      { label: 'Financial Period Closing', path: '/accounting/closing' },
     ],
   },
   {
@@ -171,6 +204,21 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Purchase Returns', path: '/procurement/returns' },
       { label: 'Procurement Approvals', path: '/procurement/approvals' },
       { label: 'Supplier Payments', path: '/procurement/payments' },
+    ],
+  },
+  {
+    id: 'retail',
+    label: 'Retail & POS',
+    icon: Store,
+    roles: ['super-admin', 'gm', 'cashier', 'inventory'],
+    items: [
+      { label: 'Open Store Application', path: '/consumer-store' },
+      { label: 'POS Terminal', path: '/pos/terminal' },
+      { label: 'Product Catalog', path: '/pos/products' },
+      { label: 'Sales Transactions', path: '/pos/sales' },
+      { label: 'Cashier Shifts', path: '/pos/shifts' },
+      { label: 'Daily Sales', path: '/pos/daily' },
+      { label: 'Sales Reports', path: '/pos/reports' },
     ],
   },
   {
@@ -265,13 +313,22 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    id: 'admin',
-    label: 'System Administration',
-    icon: Settings2,
+    id: 'admin-users',
+    label: 'User & Access',
+    icon: ShieldCheck,
     roles: ['super-admin'],
     items: [
       { label: 'User Accounts', path: '/admin/users' },
       { label: 'Roles & Permissions', path: '/admin/roles' },
+      { label: 'Audit Logs', path: '/admin/audit' },
+    ],
+  },
+  {
+    id: 'admin-system',
+    label: 'System Configuration',
+    icon: Settings2,
+    roles: ['super-admin'],
+    items: [
       { label: 'Connected Applications', path: '/admin/connected-apps' },
       { label: 'Integration Monitor', path: '/admin/integration-monitor' },
       { label: 'Branch Management', path: '/admin/branches' },
@@ -279,34 +336,72 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Approval Workflows', path: '/admin/workflows' },
       { label: 'System Settings', path: '/admin/settings' },
       { label: 'Notification Settings', path: '/admin/notifications' },
-      { label: 'Audit Logs', path: '/admin/audit' },
       { label: 'Backup & Restore', path: '/admin/backup' },
       { label: 'Demo Environment', path: '/admin/demo' },
     ],
   },
 ]
 
+/* ------------------------- sections & role visibility ---------------------- */
+
+const GROUP_SECTION: Record<string, SectionId> = {
+  workspace: 'workspace',
+  dashboard: 'workspace',
+  membership: 'operations',
+  loans: 'operations',
+  savings: 'operations',
+  shares: 'operations',
+  retail: 'operations',
+  inventory: 'operations',
+  procurement: 'operations',
+  accounting: 'finance',
+  'financial-statements': 'finance',
+  collections: 'finance',
+  assets: 'finance',
+  hr: 'administration',
+  governance: 'administration',
+  reports: 'administration',
+  'admin-users': 'system',
+  'admin-system': 'system',
+}
+
+export const sectionOf = (groupId: string): NavSection => NAV_SECTIONS.find((s) => s.id === (GROUP_SECTION[groupId] ?? 'operations'))!
+
+export const itemRoles = (item: NavItem, group: NavGroup): string[] => item.roles ?? group.roles
+
+export const canAccessItem = (roleId: string, item: NavItem, group: NavGroup) => itemRoles(item, group).includes(roleId)
+
+/** Union of modules for one or more roles, without duplicate items. */
+export const groupsForRoles = (roleIds: string[]): NavGroup[] =>
+  NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => roleIds.some((r) => itemRoles(item, group).includes(r))),
+  })).filter((group) => group.items.length > 0)
+
+export const accessibleItems = (roleIds: string[]) =>
+  groupsForRoles(roleIds).flatMap((group) => group.items.map((item) => ({ item, group, section: sectionOf(group.id) })))
+
 export const findNavItem = (path: string) => {
   for (const group of NAV_GROUPS) {
     const item = group.items.find((i) => i.path === path)
-    if (item) return { group, item }
+    if (item) return { group, item, section: sectionOf(group.id) }
   }
   return null
 }
 
 export const canAccessGroup = (roleId: string, group: NavGroup) => group.roles.includes(roleId)
 
-export const visibleGroups = (roleId: string) => NAV_GROUPS.filter((g) => canAccessGroup(roleId, g))
+export const visibleGroups = (roleId: string) => groupsForRoles([roleId])
 
 export const HOME_BY_ROLE: Record<string, string> = {
-  'super-admin': '/dashboard/executive',
-  gm: '/dashboard/executive',
+  'super-admin': '/workspace',
+  gm: '/workspace',
   accounting: '/accounting',
-  'loan-officer': '/loans',
-  cashier: '/pos/terminal',
-  membership: '/membership/directory',
-  inventory: '/inventory',
-  board: '/governance/board',
+  'loan-officer': '/workspace',
+  cashier: '/workspace',
+  membership: '/workspace',
+  inventory: '/workspace',
+  board: '/workspace',
   member: '/member-portal',
 }
 
