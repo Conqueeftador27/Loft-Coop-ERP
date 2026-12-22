@@ -63,7 +63,7 @@ npm run check:filters      # report filter engine (factors, dimensions, balanced
 npm run check:integration  # cross-application workflows and the accounting engine
 ```
 
-Expected: **180/180 screens rendered**, **19/19 filter checks**, **72/72 integration checks**.
+Expected: **182/182 screens rendered**, **19/19 filter checks**, **82/82 integration checks**.
 
 ---
 
@@ -133,10 +133,15 @@ Legacy back-office POS routes (`/pos/*`) are preserved but unlisted.
 ### B. LOFT MEMBER PORTAL (standalone)
 Own branding, login and responsive member-first navigation:
 My Dashboard · My Membership · My Share Capital · My Savings & Deposits · My Loans · My Payments ·
-Notifications · Documents · Help & Support · Account Settings.
+**Installment Shop** · Notifications · Documents · Help & Support · Account Settings.
 
 Includes loan applications, savings deposits, loan payments from savings, profile-update requests,
 support tickets, statements and printable documents.
+
+The **Installment Shop** lets members buy appliances, electronics, motorcycles, gadgets and furniture
+on installment: browse the catalog, choose a term with a live amortization calculator, apply (subject
+to credit limit), track the application, then manage the active contract with its schedule, payments
+and printable statement.
 
 ### C. LOFT CONSUMER STORE / POS (standalone)
 Own branding, login and retail navigation:
@@ -173,6 +178,7 @@ product catalogs. `src/store/demoStore.tsx` implements this as a reducer-backed 
 - Every financial event (share contribution, savings deposit/withdrawal, loan disbursement, loan payment, POS sale/void, procurement receiving, payroll, depreciation) posts a **validated, balanced** journal entry.
 - Entries are **idempotent by source reference** – retrying an event never duplicates accounting.
 - Each entry links back to its source transaction, and is visible in **Accounting → General Journal & Ledger** (journal, general ledger and live trial balance tabs), **System Administration → Integration Monitor** and **Demo Environment**.
+- The same engine powers **Installment Financing** (`Loan Management → Installment Financing`): applications are approved, units released (stock −1, receivable booked), and payments allocated to interest and principal – with every step journaled, auditable and idempotent.
 - A centralized **audit trail** records user, timestamp, module, reference, previous value, new value and status.
 
 ### Demo control and monitoring

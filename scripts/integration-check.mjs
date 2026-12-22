@@ -254,6 +254,35 @@ try {
   assert(JSON.stringify(t8.members) === before8, 'TEST 8: failed reset leaves data unchanged (no partial reset)')
   assert(t8.resetHistory[0].status === 'Failed', 'TEST 8: failed reset is logged')
 
+  // ==================== Installment financing ====================
+  let i1 = store.seedState()
+  const itemStock = i1.installmentItems.find((x) => x.id === 'INS-003').stock
+  const appsBefore = i1.installmentApps.length
+  i1 = store.demoReducer(i1, { type: 'APPLY_INSTALLMENT', memberId: 'M-2016-0001', itemId: 'INS-003', term: 24 })
+  const applied = i1.installmentApps[0]
+  assert(i1.installmentApps.length === appsBefore + 1 && applied.status === 'Submitted', 'installment application is created as Submitted')
+  assert(applied.balance === 0 && !applied.contractNo, 'application is not an active contract before approval and release')
+  const jeBeforeApprove = i1.journal.length
+  i1 = store.demoReducer(i1, { type: 'APPROVE_INSTALLMENT', appId: applied.id, decision: 'Approved', approver: 'GM' })
+  assert(i1.installmentApps.find((a) => a.id === applied.id).status === 'Approved' && i1.journal.length === jeBeforeApprove, 'approval does not book a receivable yet')
+  i1 = store.demoReducer(i1, { type: 'RELEASE_INSTALLMENT', appId: applied.id, user: 'GM' })
+  const released = i1.installmentApps.find((a) => a.id === applied.id)
+  assert(released.status === 'Active' && released.balance === released.principal && Boolean(released.contractNo), 'release activates the contract and books the receivable')
+  assert(i1.installmentItems.find((x) => x.id === 'INS-003').stock === itemStock - 1, 'release decrements catalog stock')
+  const releaseJe = i1.journal.find((j) => j.sourceRef === released.contractNo)
+  assert(Boolean(releaseJe) && balanced(releaseJe), 'release posts a balanced journal entry')
+  const jeAfterRelease = i1.journal.length
+  i1 = store.demoReducer(i1, { type: 'RELEASE_INSTALLMENT', appId: applied.id, user: 'GM' })
+  assert(i1.journal.length === jeAfterRelease && i1.installmentItems.find((x) => x.id === 'INS-003').stock === itemStock - 1, 'releasing the same contract twice is ignored (idempotent)')
+  const balanceBeforePay = released.balance
+  i1 = store.demoReducer(i1, { type: 'PAY_INSTALLMENT', appId: applied.id, amount: 2000, orNo: 'OR-INST-1', method: 'Cash' })
+  const paidApp = i1.installmentApps.find((a) => a.id === applied.id)
+  assert(paidApp.balance < balanceBeforePay && paidApp.paidToDate === 2000, 'installment payment reduces the contract balance')
+  const payJe = i1.journal.find((j) => j.sourceRef === 'OR-INST-1')
+  assert(Boolean(payJe) && balanced(payJe) && payJe.lines.some((l) => l.account === '4000' && l.credit > 0), 'installment payment allocates interest and stays balanced')
+  i1 = store.demoReducer(i1, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full' })
+  assert(i1.installmentItems.find((x) => x.id === 'INS-003').stock === itemStock && i1.installmentApps.length === store.seedState().installmentApps.length, 'installment data resets to baseline')
+
   console.log(checks.map((c) => `PASS  ${c}`).join('\n'))
   if (failures.length) {
     console.log(`\n${failures.length} FAILED:`)

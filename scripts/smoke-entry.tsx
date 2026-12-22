@@ -19,6 +19,8 @@ import { DemoConfiguration } from '../src/pages/DemoConfiguration'
 import { BranchDashboard, ExecutiveDashboard, FinancialDashboard, LoanPortfolioDashboard, MembershipDashboard } from '../src/pages/Dashboards'
 import { MemberDashboard, MemberLayout, MemberLogin, MemberMembership, MemberSavings, MemberShareCapital } from '../src/apps/member/MemberApp'
 import { MemberDocuments, MemberLoans, MemberNotifications, MemberPayments, MemberSettings, MemberSupport } from '../src/apps/member/MemberPages'
+import { MemberInstallments } from '../src/apps/member/MemberInstallments'
+import { InstallmentFinancing } from '../src/pages/InstallmentFinancing'
 import { StoreAdmin, StoreCash, StoreDashboard, StoreInventory, StoreLayout, StoreLogin, StoreMembers, StoreProducts, StoreReports, StoreSales } from '../src/apps/store/StoreApp'
 import { StorePos } from '../src/apps/store/StorePos'
 import { ErpLogin } from '../src/apps/erp/ErpLogin'
@@ -74,6 +76,7 @@ export async function run() {
   test('MemberProfile', wrap('/membership/members/M-2016-0001', <Routes><Route path="/membership/members/:id" element={<MemberProfile />} /></Routes>))
   test('MemberTransactions (live shared ledger)', wrap('/membership/transactions', <MemberTransactions />))
   test('LoanApplications (live shared loans)', wrap('/loans/applications', <LoanApplications />))
+  test('InstallmentFinancing (ERP)', wrap('/loans/installments', <InstallmentFinancing />))
   test('MembershipApplications (live member records)', wrap('/membership/applications', <MembershipApplications />))
   test('LoanDetail', wrap('/loans/applications/LN-2025-0418', <Routes><Route path="/loans/applications/:id" element={<LoanDetail />} /></Routes>))
   test('ApprovalQueue', wrap('/loans/approvals', <ApprovalQueue />))
@@ -90,7 +93,7 @@ export async function run() {
   test('MemberLayout + Dashboard', wrap('/member-portal', <Routes><Route path="/member-portal" element={<MemberLayout />}><Route index element={<MemberDashboard />} /></Route></Routes>, MEMBER_SESSION))
   for (const [name, el] of [
     ['MemberMembership', <MemberMembership />], ['MemberShareCapital', <MemberShareCapital />], ['MemberSavings', <MemberSavings />],
-    ['MemberLoans', <MemberLoans />], ['MemberPayments', <MemberPayments />], ['MemberNotifications', <MemberNotifications />],
+    ['MemberLoans', <MemberLoans />], ['MemberPayments', <MemberPayments />], ['MemberNotifications', <MemberNotifications />], ['MemberInstallments', <MemberInstallments />],
     ['MemberDocuments', <MemberDocuments />], ['MemberSupport', <MemberSupport />], ['MemberSettings', <MemberSettings />],
   ] as const) {
     test(name, wrap('/member-portal', el, MEMBER_SESSION))

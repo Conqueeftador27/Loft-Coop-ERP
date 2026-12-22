@@ -101,6 +101,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Loan Dashboard', path: '/loans' },
       { label: 'Loan Products', path: '/loans/products' },
       { label: 'Loan Applications', path: '/loans/applications', badge: '6' },
+      { label: 'Installment Financing', path: '/loans/installments' },
       { label: 'Credit Investigation', path: '/loans/credit-investigation' },
       { label: 'Loan Evaluation', path: '/loans/evaluation' },
       { label: 'Approval Queue', path: '/loans/approvals', badge: '3' },

@@ -8,6 +8,8 @@ import { ConnectedApplications } from './apps/erp/ConnectedApplications'
 import { ErpLogin } from './apps/erp/ErpLogin'
 import { MemberDashboard, MemberLayout, MemberLogin, MemberMembership, MemberSavings, MemberShareCapital } from './apps/member/MemberApp'
 import { MemberDocuments, MemberLoans, MemberNotifications, MemberPayments, MemberSettings, MemberSupport } from './apps/member/MemberPages'
+import { MemberInstallments } from './apps/member/MemberInstallments'
+import { InstallmentFinancing } from './pages/InstallmentFinancing'
 import { StoreAdmin, StoreCash, StoreDashboard, StoreInventory, StoreLayout, StoreLogin, StoreMembers, StoreProducts, StoreReports, StoreSales } from './apps/store/StoreApp'
 import { StorePos } from './apps/store/StorePos'
 import { ApprovalQueue, LoanDetail } from './pages/LoanDetail'
@@ -66,6 +68,7 @@ export default function App() {
                 <Route path="/membership/transactions" element={<MemberTransactions />} />
                 <Route path="/loans/applications/:id" element={<LoanDetail />} />
                 <Route path="/loans/applications" element={<LoanApplications />} />
+                <Route path="/loans/installments" element={<InstallmentFinancing />} />
                 <Route path="/loans/approvals" element={<ApprovalQueue />} />
                 <Route path="/pos/terminal" element={<PosTerminal />} />
                 <Route path="/admin/roles" element={<RolesPermissions />} />
@@ -89,6 +92,7 @@ export default function App() {
                 <Route path="share-capital" element={<MemberShareCapital />} />
                 <Route path="savings" element={<MemberSavings />} />
                 <Route path="loans" element={<MemberLoans />} />
+                <Route path="installments" element={<MemberInstallments />} />
                 <Route path="payments" element={<MemberPayments />} />
                 <Route path="notifications" element={<MemberNotifications />} />
                 <Route path="documents" element={<MemberDocuments />} />

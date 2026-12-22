@@ -76,6 +76,45 @@ export type ResetLog = {
   status: 'Success' | 'Failed'
 }
 
+export type InstallmentItem = {
+  id: string
+  name: string
+  brand: string
+  category: 'Appliances' | 'Electronics' | 'Motorcycles' | 'Gadgets' | 'Furniture'
+  cashPrice: number
+  downPaymentPct: number
+  rate: number
+  maxTerm: number
+  stock: number
+  warehouse: string
+  specs: string
+  status: 'Available' | 'Out of Stock'
+}
+
+export type InstallmentApplication = {
+  id: string
+  contractNo?: string
+  memberId: string
+  itemId: string
+  term: number
+  downPayment: number
+  principal: number
+  rate: number
+  monthlyAmortization: number
+  status: 'Submitted' | 'Approved' | 'Rejected' | 'Active' | 'Fully Paid'
+  appliedAt: string
+  approvedBy?: string
+  releasedAt?: string
+  balance: number
+  paidToDate: number
+}
+
+export const installmentAmortization = (principal: number, annualRate: number, term: number) => {
+  const r = annualRate / 100 / 12
+  if (!term) return 0
+  return r === 0 ? Math.round((principal / term) * 100) / 100 : Math.round(((principal * r) / (1 - Math.pow(1 + r, -term))) * 100) / 100
+}
+
 export type PosLine = { code: string; name: string; qty: number; price: number; cost: number }
 
 export type PosSale = {
@@ -152,6 +191,8 @@ export type DemoState = {
   autoCleanup: AutoCleanup
   resetHistory: ResetLog[]
   lastActivityAt: string
+  installmentItems: InstallmentItem[]
+  installmentApps: InstallmentApplication[]
 }
 
 export type DemoAction =
@@ -192,6 +233,10 @@ export type DemoAction =
   | { type: 'CONFIGURE_AUTO_CLEANUP'; patch: Partial<AutoCleanup> }
   | { type: 'AUTO_CLEANUP'; now: number; lastActivity: number }
   | { type: 'TOUCH_ACTIVITY'; at: string }
+  | { type: 'APPLY_INSTALLMENT'; memberId: string; itemId: string; term: number }
+  | { type: 'APPROVE_INSTALLMENT'; appId: string; decision: 'Approved' | 'Rejected'; approver: string; remarks?: string }
+  | { type: 'RELEASE_INSTALLMENT'; appId: string; user: string }
+  | { type: 'PAY_INSTALLMENT'; appId: string; amount: number; orNo: string; method: string; sourceAccountId?: string }
   | { type: 'RESET' }
 
 /* --------------------------------- seeding --------------------------------- */
@@ -336,6 +381,22 @@ export function seedState(): DemoState {
     autoCleanup: { enabled: false, interval: '2h' },
     resetHistory: [{ id: 'RS-0001', timestamp: '2025-12-19T08:00:00', user: 'Rebecca V. Tolentino', action: 'Start Session', recordsCleared: 0, modulesRestored: [], status: 'Success' }],
     lastActivityAt: '2025-12-19T10:42:00',
+    installmentItems: [
+      { id: 'INS-001', name: 'Refrigerator 8 cu.ft.', brand: 'Condura', category: 'Appliances', cashPrice: 32000, downPaymentPct: 20, rate: 14, maxTerm: 24, stock: 6, warehouse: 'Main Warehouse', specs: 'Two-door, inverter, 8 cu.ft., 1-year warranty', status: 'Available' },
+      { id: 'INS-002', name: 'LED TV 55"', brand: 'TCL', category: 'Electronics', cashPrice: 28500, downPaymentPct: 20, rate: 12, maxTerm: 18, stock: 8, warehouse: 'Main Warehouse', specs: '4K UHD, smart TV, 2 HDMI, wall mount ready', status: 'Available' },
+      { id: 'INS-003', name: 'Laptop Aspire 14', brand: 'Acer', category: 'Electronics', cashPrice: 38000, downPaymentPct: 20, rate: 12, maxTerm: 24, stock: 5, warehouse: 'Main Warehouse', specs: 'Core i5, 16GB RAM, 512GB SSD, 14" FHD', status: 'Available' },
+      { id: 'INS-004', name: 'Washing Machine 7kg', brand: 'Sharp', category: 'Appliances', cashPrice: 22000, downPaymentPct: 20, rate: 14, maxTerm: 18, stock: 4, warehouse: 'Main Warehouse', specs: 'Top load, 7kg capacity, dual tub', status: 'Available' },
+      { id: 'INS-005', name: 'Microwave Oven 20L', brand: 'Samsung', category: 'Appliances', cashPrice: 9500, downPaymentPct: 20, rate: 12, maxTerm: 12, stock: 10, warehouse: 'Bauang Warehouse', specs: '20L, 700W, child lock, ceramic enamel', status: 'Available' },
+      { id: 'INS-006', name: 'Electric Fan 16"', brand: 'Hanabishi', category: 'Appliances', cashPrice: 2800, downPaymentPct: 20, rate: 10, maxTerm: 6, stock: 24, warehouse: 'Agoo Warehouse', specs: '16", stand fan, 3-speed, 55W', status: 'Available' },
+      { id: 'INS-007', name: 'Smartphone A78', brand: 'OPPO', category: 'Gadgets', cashPrice: 14000, downPaymentPct: 20, rate: 12, maxTerm: 12, stock: 12, warehouse: 'Main Warehouse', specs: '8GB RAM, 256GB, 50MP camera, 5000mAh', status: 'Available' },
+      { id: 'INS-008', name: 'Motorcycle Click 125i', brand: 'Honda', category: 'Motorcycles', cashPrice: 128000, downPaymentPct: 25, rate: 15, maxTerm: 36, stock: 3, warehouse: 'Main Warehouse', specs: '125cc, automatic, with helmet and registration assistance', status: 'Available' },
+      { id: 'INS-009', name: 'Sofa Set 3-seater', brand: 'Loft Home', category: 'Furniture', cashPrice: 18000, downPaymentPct: 20, rate: 12, maxTerm: 12, stock: 5, warehouse: 'Bauang Warehouse', specs: 'Fabric 3-seater, hardwood frame', status: 'Available' },
+    ],
+    installmentApps: [
+      { id: 'IA-2025-0003', contractNo: 'CT-2025-0003', memberId: 'M-2016-0001', itemId: 'INS-007', term: 12, downPayment: 2800, principal: 11200, rate: 12, monthlyAmortization: installmentAmortization(11200, 12, 12), status: 'Active', appliedAt: '2025-10-12', approvedBy: 'Rebecca V. Tolentino', releasedAt: '2025-10-15', balance: 7800, paidToDate: 3400 },
+      { id: 'IA-2025-0002', memberId: 'M-2020-0531', itemId: 'INS-002', term: 18, downPayment: 5700, principal: 22800, rate: 12, monthlyAmortization: installmentAmortization(22800, 12, 18), status: 'Submitted', appliedAt: '2025-12-16', balance: 0, paidToDate: 0 },
+      { id: 'IA-2025-0001', memberId: 'M-2019-0388', itemId: 'INS-005', term: 12, downPayment: 1900, principal: 7600, rate: 12, monthlyAmortization: installmentAmortization(7600, 12, 12), status: 'Approved', appliedAt: '2025-12-10', approvedBy: 'Rebecca V. Tolentino', balance: 0, paidToDate: 0 },
+    ],
   }
 }
 
@@ -350,6 +411,7 @@ const logId = (state: DemoState) => `SYN-${String(state.syncLogs.length + 1).pad
 export const GL: Record<string, { code: string; name: string }> = {
   cash: { code: '1000', name: 'Cash and Cash Equivalents' },
   loansReceivable: { code: '1100', name: 'Loans Receivable' },
+  installmentReceivable: { code: '1120', name: 'Installment Receivables' },
   ar: { code: '1200', name: 'Accounts Receivable – Members' },
   inventory: { code: '1300', name: 'Inventory – Consumer Store' },
   ppe: { code: '1500', name: 'Property and Equipment' },
@@ -362,6 +424,7 @@ export const GL: Record<string, { code: string; name: string }> = {
   shareCapital: { code: '3000', name: 'Share Capital' },
   interestIncome: { code: '4000', name: 'Interest Income – Loans' },
   salesRevenue: { code: '4200', name: 'Store Sales' },
+  installmentSales: { code: '4210', name: 'Installment Sales' },
   salaries: { code: '5100', name: 'Salaries and Benefits' },
   depreciation: { code: '5300', name: 'Depreciation Expense' },
   cogs: { code: '5600', name: 'Cost of Goods Sold' },
@@ -472,6 +535,8 @@ const resetDemo = (state: DemoState, scope: 'full' | 'entries' | 'default', user
       journal: baseline.journal,
       auditLog: baseline.auditLog,
       cashDrawer: baseline.cashDrawer,
+      installmentItems: baseline.installmentItems,
+      installmentApps: baseline.installmentApps,
     }
   }
   return { ...baseline, ...common }
@@ -797,7 +862,7 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
 
     case 'CLEAR_TRANSACTIONS': {
       const seed = seedState()
-      return { ...state, posSales: seed.posSales, movements: seed.movements, ledger: seed.ledger, syncLogs: seed.syncLogs, journal: seed.journal, auditLog: seed.auditLog, notifications: seed.notifications, cashDrawer: seed.cashDrawer, shifts: seed.shifts }
+      return { ...state, posSales: seed.posSales, movements: seed.movements, ledger: seed.ledger, syncLogs: seed.syncLogs, journal: seed.journal, auditLog: seed.auditLog, notifications: seed.notifications, cashDrawer: seed.cashDrawer, shifts: seed.shifts, installmentApps: seed.installmentApps }
     }
 
     case 'START_DEMO_SESSION':
@@ -823,6 +888,93 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
     case 'TOUCH_ACTIVITY':
       return { ...state, lastActivityAt: action.at }
 
+    case 'APPLY_INSTALLMENT': {
+      const member = state.members.find((m) => m.id === action.memberId)
+      const item = state.installmentItems.find((i) => i.id === action.itemId)
+      if (!member || !item || item.stock <= 0 || member.status !== 'Active') return state
+      const downPayment = Math.round(item.cashPrice * (item.downPaymentPct / 100))
+      const principal = item.cashPrice - downPayment
+      const available = creditLimit(state, member) - creditUsed(state, member) - activeInstallmentBalance(state, member)
+      if (principal > available) {
+        return addSync(state, { source: 'Member Portal', target: 'ERP · Installment Financing', event: `Application rejected · ${item.name}`, status: 'Failed', message: `Exceeds available credit limit (${available})` })
+      }
+      const term = Math.min(action.term, item.maxTerm)
+      const app: InstallmentApplication = {
+        id: `IA-2025-${String(state.installmentApps.length + 1).padStart(4, '0')}`,
+        memberId: member.id,
+        itemId: item.id,
+        term,
+        downPayment,
+        principal,
+        rate: item.rate,
+        monthlyAmortization: installmentAmortization(principal, item.rate, term),
+        status: 'Submitted',
+        appliedAt: DEMO_NOW.slice(0, 10),
+        balance: 0,
+        paidToDate: 0,
+      }
+      let s: DemoState = { ...state, installmentApps: [app, ...state.installmentApps] }
+      s = addSync(s, { source: 'Member Portal', target: 'ERP · Installment Financing', event: `Installment application ${app.id} · ${item.name}`, records: 1 })
+      s = writeAudit(s, { user: member.name, module: 'Installment Financing', reference: app.id, previous: 'No application', next: `${item.name} · ${principal}`, status: 'Submitted' })
+      s = { ...s, notifications: [{ id: `NTF-IA-${app.id}`, memberId: member.id, title: 'Installment application received', body: `Your application for ${item.name} is under review (demo).`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Loan' }, ...s.notifications] }
+      return s
+    }
+
+    case 'APPROVE_INSTALLMENT': {
+      const app = state.installmentApps.find((a) => a.id === action.appId)
+      if (!app || app.status !== 'Submitted') return state
+      let s: DemoState = { ...state, installmentApps: state.installmentApps.map((a) => (a.id === app.id ? { ...a, status: action.decision, approvedBy: action.approver } : a)) }
+      s = addSync(s, { source: 'ERP', target: 'Installment Financing → Member Portal', event: `${action.decision} ${app.id}`, records: 1 })
+      s = writeAudit(s, { user: action.approver, module: 'Installment Financing', reference: app.id, previous: 'Submitted', next: action.decision, status: action.decision })
+      return s
+    }
+
+    case 'RELEASE_INSTALLMENT': {
+      const app = state.installmentApps.find((a) => a.id === action.appId)
+      const item = app ? state.installmentItems.find((i) => i.id === app.itemId) : undefined
+      if (!app || !item || app.status !== 'Approved' || item.stock <= 0 || app.contractNo) return state
+      const contractNo = `CT-2025-${String(state.installmentApps.filter((a) => a.contractNo).length + 4).padStart(4, '0')}`
+      let s: DemoState = {
+        ...state,
+        installmentItems: state.installmentItems.map((i) => (i.id === item.id ? { ...i, stock: i.stock - 1, status: i.stock - 1 <= 0 ? 'Out of Stock' : 'Available' } : i)),
+        installmentApps: state.installmentApps.map((a) => (a.id === app.id ? { ...a, status: 'Active', contractNo, releasedAt: DEMO_NOW.slice(0, 10), balance: a.principal } : a)),
+      }
+      s = postJournal(s, { source: 'Installment Financing', sourceRef: contractNo, description: `Installment release – ${item.name}`, lines: [dr(GL.cash, app.downPayment), dr(GL.installmentReceivable, app.principal), cr(GL.installmentSales, item.cashPrice)] })
+      s = addSync(s, { source: 'ERP', target: 'Installment Financing → Accounting', event: `Contract released ${contractNo}`, records: 1 })
+      s = writeAudit(s, { user: action.user, module: 'Installment Financing', reference: contractNo, previous: 'Approved', next: 'Active · unit released', status: 'Released' })
+      return s
+    }
+
+    case 'PAY_INSTALLMENT': {
+      const app = state.installmentApps.find((a) => a.id === action.appId)
+      if (!app || app.status !== 'Active' || app.balance <= 0 || state.journal.some((j) => j.sourceRef === action.orNo)) return state
+      const interest = Math.min(action.amount, round2((app.balance * app.rate) / 100 / 12))
+      const principalPart = Math.min(app.balance, round2(action.amount - interest))
+      const excess = round2(action.amount - interest - principalPart)
+      const newBalance = round2(app.balance - principalPart)
+      let s: DemoState = {
+        ...state,
+        installmentApps: state.installmentApps.map((a) => (a.id === app.id ? { ...a, balance: newBalance, paidToDate: round2(a.paidToDate + action.amount), status: newBalance === 0 ? 'Fully Paid' : 'Active' } : a)),
+        savings: action.sourceAccountId ? state.savings.map((sa) => (sa.id === action.sourceAccountId ? { ...sa, balance: Math.max(0, sa.balance - action.amount) } : sa)) : state.savings,
+        cashDrawer: action.sourceAccountId ? state.cashDrawer : { ...state.cashDrawer, in: state.cashDrawer.in + action.amount },
+      }
+      s = postJournal(s, {
+        source: 'Installment Financing',
+        sourceRef: action.orNo,
+        description: `Installment payment – ${app.contractNo ?? app.id}`,
+        lines: [
+          action.sourceAccountId ? dr(GL.savingsPayable, action.amount) : dr(GL.cash, action.amount),
+          cr(GL.installmentReceivable, principalPart),
+          cr(GL.interestIncome, interest),
+          ...(excess > 0 ? [cr(GL.memberAdvances, excess)] : []),
+        ],
+      })
+      s = addSync(s, { source: 'Member Portal', target: 'Installment → Accounting', event: `Installment payment ${action.orNo}`, records: 1 })
+      s = writeAudit(s, { user: 'Member', module: 'Installment Financing', reference: action.orNo, previous: `Balance ${app.balance}`, next: `Balance ${newBalance}`, status: 'Posted' })
+      s = { ...s, notifications: [{ id: `NTF-IAP-${action.orNo}`, memberId: app.memberId, title: 'Installment payment posted', body: `We received ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(action.amount)} for your installment contract. Remaining balance: ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(newBalance)}.`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Payment' }, ...s.notifications] }
+      return s
+    }
+
     case 'RESET':
       return seedState()
 
@@ -837,7 +989,7 @@ const MUTATING_ACTIONS = new Set<DemoAction['type']>([
   'POS_SALE', 'VOID_SALE', 'SUBMIT_LOAN', 'PAY_LOAN', 'SAVINGS_DEPOSIT', 'MEMBER_REQUEST', 'SUPPORT_TICKET',
   'ADD_MEMBER', 'UPDATE_MEMBER_STATUS', 'SHARE_CONTRIBUTION', 'SAVINGS_WITHDRAWAL', 'APPROVE_LOAN', 'DISBURSE_LOAN',
   'RECEIVE_PO', 'POST_PAYROLL', 'POST_DEPRECIATION', 'OPEN_SHIFT', 'CLOSE_SHIFT', 'CASH_MOVEMENT', 'UPDATE_APP',
-  'RETRY_SYNC', 'UPDATE_SETTINGS',
+  'RETRY_SYNC', 'UPDATE_SETTINGS', 'APPLY_INSTALLMENT', 'APPROVE_INSTALLMENT', 'RELEASE_INSTALLMENT', 'PAY_INSTALLMENT',
 ])
 
 const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
@@ -863,6 +1015,10 @@ const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
   UPDATE_APP: 'System Administration',
   RETRY_SYNC: 'System Administration',
   UPDATE_SETTINGS: 'System Administration',
+  APPLY_INSTALLMENT: 'Installment Financing',
+  APPROVE_INSTALLMENT: 'Installment Financing',
+  RELEASE_INSTALLMENT: 'Installment Financing',
+  PAY_INSTALLMENT: 'Installment Financing',
 }
 
 export function demoReducer(state: DemoState, action: DemoAction): DemoState {
@@ -1004,3 +1160,7 @@ export const purchasesFor = (state: DemoState, member: MemberRecord) => state.po
 
 export const creditLimit = (state: DemoState, member: MemberRecord) => Math.max(20000, Math.round((shareTotal(state, member) * 0.2) / 100) * 100)
 export const creditUsed = (state: DemoState, member: MemberRecord) => purchasesFor(state, member).filter((s) => s.payment === 'Member Credit' && s.status === 'Completed').reduce((s, p) => s + p.total, 0)
+
+export const installmentAppsFor = (state: DemoState, member: MemberRecord) => state.installmentApps.filter((a) => a.memberId === member.id)
+export const activeInstallmentBalance = (state: DemoState, member: MemberRecord) => installmentAppsFor(state, member).filter((a) => a.status === 'Active').reduce((s, a) => s + a.balance, 0)
+export const installmentItem = (state: DemoState, id: string) => state.installmentItems.find((i) => i.id === id)
