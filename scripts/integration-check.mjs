@@ -370,6 +370,16 @@ try {
   mk = store.demoReducer(mk, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full' })
   assert(mk.marketListings.find((l) => l.id === 'MKT-2001').stock === store.seedState().marketListings.find((l) => l.id === 'MKT-2001').stock && mk.merchants.find((m) => m.id === 'MER-001').status === 'Active', 'marketplace resets to baseline')
 
+  // ERP staff posting
+  let mkt = store.seedState()
+  const listingsBefore = mkt.marketListings.length
+  mkt = store.demoReducer(mkt, { type: 'POST_LISTING', sellerId: 'MER-001', name: 'Test Squash 1kg', category: 'Fruits & Vegetables', price: 55, unit: 'kg', stock: 12, description: 'QA listing' })
+  const posted = mkt.marketListings[0]
+  assert(mkt.marketListings.length === listingsBefore + 1 && posted.status === 'Pending Approval', 'ERP posting creates a pending marketplace listing')
+  assert(mkt.marketListings.filter((l) => l.id === posted.id).length === 1, 'posted listing id is unique')
+  mkt = store.demoReducer(mkt, { type: 'APPROVE_LISTING', listingId: posted.id, decision: 'Active', approver: 'Admin' })
+  assert(mkt.marketListings.find((l) => l.id === posted.id).status === 'Active', 'posted listing becomes visible after approval')
+
   console.log(checks.map((c) => `PASS  ${c}`).join('\n'))
   if (failures.length) {
     console.log(`\n${failures.length} FAILED:`)

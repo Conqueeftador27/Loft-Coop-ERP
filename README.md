@@ -64,7 +64,7 @@ npm run check:integration  # cross-application workflows and the accounting engi
 npm run check:nav          # role-based navigation, multi-role union, permissions, preferences
 ```
 
-Expected: **197/197 screens rendered**, **19/19 filter checks**, **113/113 integration checks**,
+Expected: **197/197 screens rendered**, **19/19 filter checks**, **116/116 integration checks**,
 **25/25 navigation checks**.
 
 ---

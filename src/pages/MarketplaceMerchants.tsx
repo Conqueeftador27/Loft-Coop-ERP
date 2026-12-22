@@ -1,12 +1,24 @@
-import { BadgeCheck, Check, Store, X } from 'lucide-react'
+import { BadgeCheck, Check, Plus, Store, X } from 'lucide-react'
+import { useState } from 'react'
 import { PageHeader } from '../components/ModulePage'
-import { Badge, Button, KpiCard, Tabs, useToast } from '../components/ui'
+import { Badge, Button, Field, KpiCard, Modal, Tabs, useToast } from '../components/ui'
 import { peso, shortDate } from '../lib/format'
 import { useDemo } from '../store/demoStore'
+
+const LISTING_CATEGORIES = ['Fruits & Vegetables', 'Snacks', 'Household Essentials', 'Beverages', 'Meat & Seafood', 'Personal Care', 'Dairy Products', 'Frozen Goods', 'Rice & Grains', 'Canned Goods', 'Other']
+const LISTING_UNITS = ['kg', 'pc', 'pack', 'bundle', 'bottle', 'jar', 'set', 'tray']
 
 export function MarketplaceMerchants() {
   const { state, dispatch } = useDemo()
   const toast = useToast()
+  const [postOpen, setPostOpen] = useState(false)
+  const [sellerId, setSellerId] = useState(state.merchants[0]?.id ?? '')
+  const [name, setName] = useState('')
+  const [category, setCategory] = useState('Fruits & Vegetables')
+  const [price, setPrice] = useState('')
+  const [unit, setUnit] = useState('kg')
+  const [stock, setStock] = useState('10')
+  const [description, setDescription] = useState('')
   const merchants = state.merchants
   const pending = state.marketListings.filter((l) => l.status === 'Pending Approval')
   const active = state.marketListings.filter((l) => l.status === 'Active')
@@ -21,6 +33,7 @@ export function MarketplaceMerchants() {
         description="Local merchants and suppliers selling through the member marketplace – directory, listing approvals and sales."
         badge={<Badge tone="info">Multi-vendor</Badge>}
         meta={<><span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-500">Procurement</span><span>·</span><span>Shared with Member Hub</span></>}
+        actions={<Button size="sm" variant="primary" icon={<Plus size={13} />} onClick={() => setPostOpen(true)}>Post Listing</Button>}
       />
 
       <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-4">
@@ -122,6 +135,58 @@ export function MarketplaceMerchants() {
           },
         ]}
       />
+
+      <Modal
+        open={postOpen}
+        onClose={() => setPostOpen(false)}
+        title="Post a marketplace listing"
+        description="Creates a listing on behalf of a local merchant. It stays pending until the cooperative approves it."
+        size="md"
+        footer={
+          <>
+            <Button onClick={() => setPostOpen(false)}>Cancel</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                const value = Number(price) || 0
+                if (!name.trim() || value <= 0) {
+                  toast({ tone: 'error', title: 'Complete the listing', message: 'Product name and a valid price are required.' })
+                  return
+                }
+                dispatch({ type: 'POST_LISTING', sellerId, name, category, price: value, unit, stock: Number(stock) || 0, description })
+                toast({ tone: 'success', title: 'Listing submitted', message: 'It is now in the approval queue.' })
+                setPostOpen(false)
+                setName('')
+                setPrice('')
+                setDescription('')
+              }}
+            >
+              Submit for approval
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Merchant" required>
+            <select className="field-input" value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
+              {merchants.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.barangay}</option>)}
+            </select>
+          </Field>
+          <Field label="Category">
+            <select className="field-input" value={category} onChange={(e) => setCategory(e.target.value)}>
+              {LISTING_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Product name" required><input className="field-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Native Longganisa 500g" /></Field>
+          </div>
+          <Field label="Price (₱)" required><input className="field-input num" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="0.00" /></Field>
+          <Field label="Unit"><select className="field-input" value={unit} onChange={(e) => setUnit(e.target.value)}>{LISTING_UNITS.map((u) => <option key={u}>{u}</option>)}</select></Field>
+          <Field label="Stock quantity"><input className="field-input num" value={stock} onChange={(e) => setStock(e.target.value)} inputMode="numeric" /></Field>
+          <Field label="Description"><input className="field-input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Short product description" /></Field>
+        </div>
+        <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-800">DEMO: the listing is stored in the shared demo dataset and must be approved before members can see it.</p>
+      </Modal>
     </div>
   )
 }

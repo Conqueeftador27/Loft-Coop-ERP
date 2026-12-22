@@ -325,6 +325,7 @@ export type DemoAction =
   | { type: 'VIEW_PRODUCT'; code: string }
   | { type: 'SET_CART_VOUCHER'; code: string | null }
   | { type: 'APPROVE_LISTING'; listingId: string; decision: 'Active' | 'Rejected'; approver: string }
+  | { type: 'POST_LISTING'; sellerId: string; name: string; category: string; price: number; unit: string; stock: number; description: string }
   | { type: 'MERCHANT_STATUS'; merchantId: string; status: Merchant['status'] }
   | { type: 'PLACE_ORDER'; order: OnlineOrder }
   | { type: 'ORDER_STATUS'; orderId: string; status: OrderStatus; by: string; note?: string }
@@ -1240,6 +1241,27 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
       return s
     }
 
+    case 'POST_LISTING': {
+      const merchant = state.merchants.find((m) => m.id === action.sellerId)
+      if (!merchant || action.price <= 0 || !action.name.trim()) return state
+      const listing: MarketListing = {
+        id: `MKT-${2000 + state.marketListings.length + 1}`,
+        sellerId: merchant.id,
+        name: action.name.trim(),
+        category: action.category,
+        price: action.price,
+        unit: action.unit,
+        stock: Math.max(0, action.stock),
+        description: action.description,
+        postedAt: DEMO_NOW.slice(0, 10),
+        status: 'Pending Approval',
+      }
+      let s: DemoState = { ...state, marketListings: [listing, ...state.marketListings] }
+      s = addSync(s, { source: 'ERP', target: 'Marketplace → Member Hub', event: `Listing submitted ${listing.id} · ${merchant.name}`, records: 1, status: 'Pending' })
+      s = writeAudit(s, { user: 'Marketplace Admin', module: 'Marketplace', reference: listing.id, previous: 'No listing', next: `${listing.name} · Pending Approval`, status: 'Submitted' })
+      return s
+    }
+
     case 'MERCHANT_STATUS': {
       const merchant = state.merchants.find((m) => m.id === action.merchantId)
       if (!merchant || merchant.status === action.status) return state
@@ -1304,7 +1326,7 @@ const MUTATING_ACTIONS = new Set<DemoAction['type']>([
   'POS_SALE', 'VOID_SALE', 'SUBMIT_LOAN', 'PAY_LOAN', 'SAVINGS_DEPOSIT', 'MEMBER_REQUEST', 'SUPPORT_TICKET',
   'ADD_MEMBER', 'UPDATE_MEMBER_STATUS', 'SHARE_CONTRIBUTION', 'SAVINGS_WITHDRAWAL', 'APPROVE_LOAN', 'DISBURSE_LOAN',
   'RECEIVE_PO', 'POST_PAYROLL', 'POST_DEPRECIATION', 'OPEN_SHIFT', 'CLOSE_SHIFT', 'CASH_MOVEMENT', 'UPDATE_APP',
-  'RETRY_SYNC', 'UPDATE_SETTINGS', 'APPLY_INSTALLMENT', 'APPROVE_INSTALLMENT', 'RELEASE_INSTALLMENT', 'PAY_INSTALLMENT', 'PLACE_ORDER', 'ORDER_STATUS', 'APPROVE_LISTING', 'MERCHANT_STATUS',
+  'RETRY_SYNC', 'UPDATE_SETTINGS', 'APPLY_INSTALLMENT', 'APPROVE_INSTALLMENT', 'RELEASE_INSTALLMENT', 'PAY_INSTALLMENT', 'PLACE_ORDER', 'ORDER_STATUS', 'APPROVE_LISTING', 'POST_LISTING', 'MERCHANT_STATUS',
 ])
 
 const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
@@ -1337,6 +1359,7 @@ const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
   PLACE_ORDER: 'Member Hub',
   ORDER_STATUS: 'Online Orders',
   APPROVE_LISTING: 'Marketplace',
+  POST_LISTING: 'Marketplace',
   MERCHANT_STATUS: 'Marketplace',
 }
 
