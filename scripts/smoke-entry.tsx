@@ -12,6 +12,9 @@ import { MemberProfile } from '../src/pages/MemberProfile'
 import { MemberTransactions } from '../src/pages/MemberTransactions'
 import { LoanApplications } from '../src/pages/LoanApplications'
 import { MembershipApplications } from '../src/pages/MembershipApplications'
+import { ShareCapitalLive } from '../src/pages/ShareCapitalLive'
+import { SavingsLive } from '../src/pages/SavingsLive'
+import { LoanPaymentsLive } from '../src/pages/LoanPaymentsLive'
 import { ApprovalQueue, LoanDetail } from '../src/pages/LoanDetail'
 import { PosTerminal } from '../src/pages/PosTerminal'
 import { RolesPermissions } from '../src/pages/RolesPermissions'
@@ -80,6 +83,9 @@ export async function run() {
   test('LoanApplications (live shared loans)', wrap('/loans/applications', <LoanApplications />))
   test('InstallmentFinancing (ERP)', wrap('/loans/installments', <InstallmentFinancing />))
   test('MembershipApplications (live member records)', wrap('/membership/applications', <MembershipApplications />))
+  test('ShareCapitalLive', wrap('/shares', <ShareCapitalLive />))
+  test('SavingsLive', wrap('/savings', <SavingsLive />))
+  test('LoanPaymentsLive', wrap('/loans/payments', <LoanPaymentsLive />))
   test('LoanDetail', wrap('/loans/applications/LN-2025-0418', <Routes><Route path="/loans/applications/:id" element={<LoanDetail />} /></Routes>))
   test('ApprovalQueue', wrap('/loans/approvals', <ApprovalQueue />))
   test('Legacy POS terminal', wrap('/pos/terminal', <PosTerminal />))
@@ -132,11 +138,9 @@ export async function run() {
 
   // ---- Member column content check ----
   try {
-    const payments = MODULE_PAGES.find((p) => p.path === '/loans/payments')!
-    const html = renderToString(wrap('/loans/payments', <ModulePage config={payments} />))
-    const idx = html.indexOf('OR-448201')
-    const snippet = idx >= 0 ? html.slice(idx, idx + 900) : 'row OR-448201 not found in output'
-    results.push({ name: 'DataTable member column renders names', ok: html.includes('Maria Elena B. Dela Cruz'), error: `member name missing. Snippet: ${snippet.slice(0, 700)}` })
+    const page = MODULE_PAGES.find((p) => p.path === '/loans/amortization')!
+    const html = renderToString(wrap('/loans/amortization', <ModulePage config={page} />))
+    results.push({ name: 'DataTable member column renders names', ok: html.includes('Maria Elena B. Dela Cruz'), error: 'member names missing from the rendered table' })
   } catch (e) {
     results.push({ name: 'DataTable member column renders names', ok: false, error: e instanceof Error ? e.message : String(e) })
   }

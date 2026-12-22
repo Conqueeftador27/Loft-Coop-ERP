@@ -24,7 +24,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LOANS, MEMBERS, SAVINGS } from '../data/demo'
 import { peso, shortDate } from '../lib/format'
-import { ledgerFor, useDemo } from '../store/demoStore'
+import { ledgerFor, loansFor, outstandingLoans, savingsFor, savingsTotal, shareFor, shareTotal, useDemo } from '../store/demoStore'
 import { Avatar, Badge, Button, InfoRow, Modal, Progress, Tabs, useToast } from '../components/ui'
 
 const documents = [
@@ -49,13 +49,18 @@ export function MemberProfile() {
   const memberRecord = state.members.find((m) => m.id === member.id)
   const ledger = memberRecord ? ledgerFor(state, memberRecord) : []
   const [editOpen, setEditOpen] = useState(false)
-  const savings = SAVINGS.filter((s) => s.member === member.name)
-  const loans = LOANS.filter((l) => l.memberId === member.id)
+  const savings = memberRecord ? savingsFor(state, memberRecord) : SAVINGS.filter((s) => s.member === member.name)
+  const loans = memberRecord ? loansFor(state, memberRecord) : LOANS.filter((l) => l.memberId === member.id)
+  const shareAccount = memberRecord ? shareFor(state, memberRecord) : undefined
+  const sharePaid = memberRecord ? shareTotal(state, memberRecord) : member.shareCapital
+  const savingsBalance = memberRecord ? savingsTotal(state, memberRecord) : member.savings
+  const loansBalance = memberRecord ? outstandingLoans(state, memberRecord) : member.loans
+  const dividends = ledger.filter((l) => l.type === 'Dividend').reduce((s, l) => s + l.amount, 0) || 25220
 
   const stats = [
-    { label: 'Total share capital', value: peso(member.shareCapital), icon: CircleDollarSign, tone: 'text-brand-600 bg-brand-50' },
-    { label: 'Total savings', value: peso(member.savings), icon: PiggyBank, tone: 'text-emerald-600 bg-emerald-50' },
-    { label: 'Outstanding loans', value: peso(member.loans), icon: HandCoins, tone: 'text-amber-600 bg-amber-50' },
+    { label: 'Total share capital', value: peso(sharePaid), icon: CircleDollarSign, tone: 'text-brand-600 bg-brand-50' },
+    { label: 'Total savings', value: peso(savingsBalance), icon: PiggyBank, tone: 'text-emerald-600 bg-emerald-50' },
+    { label: 'Outstanding loans', value: peso(loansBalance), icon: HandCoins, tone: 'text-amber-600 bg-amber-50' },
     { label: 'Member since', value: shortDate(member.joined), icon: CalendarDays, tone: 'text-violet-600 bg-violet-50' },
   ]
 
@@ -203,9 +208,9 @@ export function MemberProfile() {
                 <div className="pb-4">
                   <div className="mb-3 grid gap-3 sm:grid-cols-3">
                     {[
-                      { label: 'Subscribed capital', value: peso(500000), hint: '25 certificates' },
-                      { label: 'Paid-up capital', value: peso(member.shareCapital), hint: '97.0% of subscription' },
-                      { label: 'Dividends earned (2025)', value: peso(25220), hint: 'Posted Oct 30, 2025' },
+                      { label: 'Subscribed capital', value: peso(shareAccount?.subscribed ?? 500000), hint: `${shareAccount?.certificates ?? 25} certificates` },
+                      { label: 'Paid-up capital', value: peso(sharePaid), hint: 'Live from share records' },
+                      { label: 'Dividends earned (2025)', value: peso(dividends), hint: 'Posted Oct 30, 2025' },
                     ].map((s) => (
                       <div key={s.label} className="rounded-lg border border-slate-200 p-3.5">
                         <p className="text-[10.5px] uppercase tracking-wide text-slate-400">{s.label}</p>

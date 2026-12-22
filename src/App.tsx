@@ -18,6 +18,9 @@ import { MemberProfile } from './pages/MemberProfile'
 import { MemberTransactions } from './pages/MemberTransactions'
 import { MembershipApplications } from './pages/MembershipApplications'
 import { LoanApplications } from './pages/LoanApplications'
+import { ShareCapitalLive } from './pages/ShareCapitalLive'
+import { SavingsLive } from './pages/SavingsLive'
+import { LoanPaymentsLive } from './pages/LoanPaymentsLive'
 import { AccountingJournal } from './pages/AccountingJournal'
 import { IntegrationMonitor } from './pages/IntegrationMonitor'
 import { RolesPermissions } from './pages/RolesPermissions'
@@ -73,6 +76,14 @@ export default function App() {
                 <Route path="/membership/transactions" element={<MemberTransactions />} />
                 <Route path="/loans/applications/:id" element={<LoanDetail />} />
                 <Route path="/loans/applications" element={<LoanApplications />} />
+                <Route path="/loans/payments" element={<LoanPaymentsLive />} />
+                <Route path="/shares" element={<ShareCapitalLive />} />
+                <Route path="/shares/accounts" element={<ShareCapitalLive />} />
+                <Route path="/shares/contributions" element={<ShareCapitalLive />} />
+                <Route path="/savings" element={<SavingsLive />} />
+                <Route path="/savings/accounts" element={<SavingsLive />} />
+                <Route path="/savings/transactions" element={<SavingsLive />} />
+                <Route path="/savings/withdrawals" element={<SavingsLive />} />
                 <Route path="/loans/installments" element={<InstallmentFinancing />} />
                 <Route path="/loans/approvals" element={<ApprovalQueue />} />
                 <Route path="/pos/terminal" element={<PosTerminal />} />

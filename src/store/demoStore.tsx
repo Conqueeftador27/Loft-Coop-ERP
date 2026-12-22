@@ -9,6 +9,10 @@ import type { Loan, Member, Product, SavingsAccount } from '../data/demo'
 import { useToast } from '../components/ui'
 
 export const DEMO_NOW = '2025-12-19T10:42:00'
+
+// Monotonic reference generator so rapid demo actions can never collide.
+let demoRefSeq = 0
+export const nextDemoRef = (prefix: string) => `${prefix}-${Date.now().toString(36).toUpperCase()}-${String(++demoRefSeq).padStart(3, '0')}`
 export type ShareAccount = (typeof SHARE_ACCOUNTS)[number]
 export type MemberRecord = Member & { memberNo: string }
 

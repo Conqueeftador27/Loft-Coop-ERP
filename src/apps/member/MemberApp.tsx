@@ -40,6 +40,7 @@ import {
   loansFor,
   memberById,
   memberByNo,
+  nextDemoRef,
   notificationsFor,
   outstandingLoans,
   savingsFor,
@@ -710,7 +711,7 @@ export function MemberShareCapital() {
                   toast({ tone: 'error', title: 'Invalid amount', message: 'Enter an amount greater than zero.' })
                   return
                 }
-                dispatch({ type: 'SHARE_CONTRIBUTION', memberId: member.id, amount, method: 'Cash', ref: `SC-${member.memberNo}-${state.journal.length + 1}` })
+                dispatch({ type: 'SHARE_CONTRIBUTION', memberId: member.id, amount, method: 'Cash', ref: nextDemoRef('SC') })
                 toast({ tone: 'success', title: 'Contribution posted (demo)', message: 'Share capital updated; journal entry created in the ERP.' })
               }}
             >
@@ -761,7 +762,7 @@ export function MemberSavings() {
   const [statement, setStatement] = useState<(typeof accounts)[number] | null>(null)
 
   const deposit = () => {
-    dispatch({ type: 'SAVINGS_DEPOSIT', memberId: member.id, accountId, amount: Number(amount) || 0, orNo: `OR-${449100 + state.ledger.length}`, method: 'Cash' })
+    dispatch({ type: 'SAVINGS_DEPOSIT', memberId: member.id, accountId, amount: Number(amount) || 0, orNo: nextDemoRef('OR'), method: 'Cash' })
     toast({ tone: 'success', title: 'Deposit posted (demo)', message: `${peso(Number(amount) || 0)} added to your savings account.` })
     setDepositOpen(false)
   }

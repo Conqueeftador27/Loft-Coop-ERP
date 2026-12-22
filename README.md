@@ -58,13 +58,13 @@ the same deployment at `/member-portal` and `/consumer-store`.
 
 ```powershell
 npm run check:routes       # every sidebar item resolves to a screen; no duplicate paths
-npm run check:render       # SSR-renders all 185 screens and reports runtime errors
+npm run check:render       # SSR-renders all 180 screens and reports runtime errors
 npm run check:filters      # report filter engine (factors, dimensions, balanced totals)
 npm run check:integration  # cross-application workflows and the accounting engine
 npm run check:nav          # role-based navigation, multi-role union, permissions, preferences
 ```
 
-Expected: **185/185 screens rendered**, **19/19 filter checks**, **82/82 integration checks**,
+Expected: **180/180 screens rendered**, **19/19 filter checks**, **82/82 integration checks**,
 **25/25 navigation checks**.
 
 ---
@@ -193,6 +193,9 @@ product catalogs. `src/store/demoStore.tsx` implements this as a reducer-backed 
   reads the same ledger.
 - **ERP → Loans → Loan Applications** is live too: applications submitted from the Member Portal appear
   in the list with a **Source** column, and open in the same loan detail, amortization and approval views.
+- **Share Capital, Savings & Deposits and Loan Payments** ERP screens also read the shared store, so
+  Member Portal contributions, deposits and payments appear there with their source application and
+  journal reference. The member profile tabs use the same live records.
 
 ### Central accounting engine
 `src/store/demoStore.tsx` includes a double-entry accounting engine:

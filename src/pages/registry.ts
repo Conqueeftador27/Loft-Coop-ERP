@@ -16,9 +16,9 @@ import { SHARES_PAGES } from './shares'
 
 export const MODULE_PAGES: PageConfig[] = [
   ...MEMBERSHIP_PAGES.filter((p) => p.path !== '/membership/transactions' && p.path !== '/membership/applications'),
-  ...SHARES_PAGES,
-  ...SAVINGS_PAGES,
-  ...LOAN_PAGES.filter((p) => p.path !== '/loans/applications'),
+  ...SHARES_PAGES.filter((p) => !['/shares', '/shares/accounts', '/shares/contributions'].includes(p.path)),
+  ...SAVINGS_PAGES.filter((p) => !['/savings', '/savings/accounts', '/savings/transactions', '/savings/withdrawals'].includes(p.path)),
+  ...LOAN_PAGES.filter((p) => p.path !== '/loans/applications' && p.path !== '/loans/payments'),
   ...COLLECTIONS_PAGES,
   ...ACCOUNTING_PAGES.filter((p) => p.path !== '/accounting/journal'),
   ...PROCUREMENT_PAGES,
