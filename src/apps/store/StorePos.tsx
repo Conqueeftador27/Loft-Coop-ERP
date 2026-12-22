@@ -145,7 +145,7 @@ export function StorePos() {
         </div>
       </div>
 
-      <div className="grid gap-3 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-3 lg:grid-cols-[1fr_360px]">
         <div className="rounded-2xl border border-slate-200 bg-white p-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="relative min-w-[200px] flex-1">
@@ -184,7 +184,7 @@ export function StorePos() {
           </div>
         </div>
 
-        <div className="sticky top-16 flex max-h-[calc(100vh-90px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:sticky lg:top-16 lg:max-h-[calc(100vh-90px)]">
           <div className="flex items-center justify-between border-b border-slate-200 px-3.5 py-2.5">
             <p className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-800"><ShoppingCart size={14} className="text-brand-600" /> Current sale</p>
             <button onClick={() => setCart({})} className="text-[10px] font-medium text-slate-400 hover:text-rose-500">Clear</button>

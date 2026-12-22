@@ -6,6 +6,7 @@ import { RoleProvider } from './lib/role'
 import { DemoProvider } from './store/demoStore'
 import { ConnectedApplications } from './apps/erp/ConnectedApplications'
 import { ErpLogin } from './apps/erp/ErpLogin'
+import { MobilePreview } from './apps/MobilePreview'
 import { MemberDashboard, MemberLayout, MemberLogin, MemberMembership, MemberSavings, MemberShareCapital } from './apps/member/MemberApp'
 import { MemberDocuments, MemberLoans, MemberNotifications, MemberPayments, MemberSettings, MemberSupport } from './apps/member/MemberPages'
 import { MemberInstallments } from './apps/member/MemberInstallments'
@@ -83,6 +84,7 @@ export default function App() {
               {/* ERP sign-in (the ERP stays available at / for the existing demo flow) */}
               <Route path="/erp" element={<ErpLogin />} />
               <Route path="/erp/login" element={<ErpLogin />} />
+              <Route path="/mobile-apps" element={<MobilePreview />} />
 
               {/* LOFT MEMBER PORTAL (standalone application) */}
               <Route path="/member-portal/login" element={<MemberLogin />} />

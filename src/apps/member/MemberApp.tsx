@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronRight,
+  Download,
   FileText,
   HandCoins,
   Landmark,
@@ -50,6 +51,7 @@ import {
 } from '../../store/demoStore'
 import { Avatar, Badge, Button, Field, Modal, Progress, useToast } from '../../components/ui'
 import { DemoAccountCard, LoginLayout } from '../shared/LoginLayout'
+import { usePwaInstall } from './usePwaInstall'
 
 /* --------------------------------- shared --------------------------------- */
 
@@ -283,6 +285,8 @@ export function MemberLayout() {
   const navigate = useNavigate()
   const member = memberById(state, state.memberSessionId)
   const [drawer, setDrawer] = useState(false)
+  const [installHelp, setInstallHelp] = useState(false)
+  const { canInstall, installed, install, online } = usePwaInstall()
   if (!member) return <Navigate to="/member-portal/login" replace />
   const unread = unreadCount(state, member)
 
@@ -327,6 +331,11 @@ export function MemberLayout() {
             <span className="text-[11.5px] font-bold text-navy-900">LOFT MEMBER</span>
           </div>
           <div className="ml-auto flex items-center gap-1.5">
+            {!installed && (
+              <button onClick={() => { if (canInstall) void install(); else setInstallHelp(true) }} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Install app" title="Install app">
+                <Download size={16} />
+              </button>
+            )}
             <Link to="/member-portal/notifications" className="relative rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Notifications">
               <Bell size={16} />
               {unread > 0 && <span className="absolute right-0.5 top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-rose-500 px-0.5 text-[8px] font-bold text-white">{unread}</span>}
@@ -337,6 +346,12 @@ export function MemberLayout() {
             </Link>
           </div>
         </header>
+
+        {!online && (
+          <div className="flex items-center justify-center gap-1.5 bg-amber-50 px-3 py-1 text-[10px] font-medium text-amber-800">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> You are offline – cached app data is shown.
+          </div>
+        )}
 
         <main className="mx-auto w-full max-w-[1180px] px-3 pb-24 pt-4 sm:px-5 lg:pb-6">
           <Outlet />
@@ -381,6 +396,24 @@ export function MemberLayout() {
           <Menu size={17} /> More
         </button>
       </nav>
+
+      <Modal open={installHelp} onClose={() => setInstallHelp(false)} title="Install LOFT Member Portal" description="Add the portal to your home screen for an app-like experience." size="sm" footer={<Button onClick={() => setInstallHelp(false)}>Got it</Button>}>
+        <div className="space-y-2.5 text-[11px] leading-relaxed text-slate-600">
+          <div className="rounded-lg border border-slate-200 p-2.5">
+            <p className="font-semibold text-slate-700">Android · Chrome / Edge</p>
+            <p className="text-slate-500">Open the browser menu and choose <b>Install app</b> (or “Add to Home screen”).</p>
+          </div>
+          <div className="rounded-lg border border-slate-200 p-2.5">
+            <p className="font-semibold text-slate-700">iPhone / iPad · Safari</p>
+            <p className="text-slate-500">Tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
+          </div>
+          <div className="rounded-lg border border-slate-200 p-2.5">
+            <p className="font-semibold text-slate-700">Desktop · Chrome</p>
+            <p className="text-slate-500">Use the install icon in the address bar or the button above.</p>
+          </div>
+          <p className="text-[9.5px] text-slate-400">Installation requires HTTPS (the GitHub Pages deployment) or localhost. The app shell is cached for offline use after the first visit.</p>
+        </div>
+      </Modal>
     </div>
   )
 }

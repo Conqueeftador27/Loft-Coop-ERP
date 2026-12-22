@@ -63,7 +63,7 @@ npm run check:filters      # report filter engine (factors, dimensions, balanced
 npm run check:integration  # cross-application workflows and the accounting engine
 ```
 
-Expected: **182/182 screens rendered**, **19/19 filter checks**, **82/82 integration checks**.
+Expected: **183/183 screens rendered**, **19/19 filter checks**, **82/82 integration checks**.
 
 ---
 
@@ -142,6 +142,11 @@ The **Installment Shop** lets members buy appliances, electronics, motorcycles, 
 on installment: browse the catalog, choose a term with a live amortization calculator, apply (subject
 to credit limit), track the application, then manage the active contract with its schedule, payments
 and printable statement.
+
+The Member Portal is also an **installable PWA** (manifest, app icons, service worker, offline cache,
+install button and offline indicator) – install it from the portal header on HTTPS or localhost.
+A **LOFT Mobile Apps** preview in the application switcher shows the Member Portal and the Consumer
+Store inside phone and tablet frames.
 
 ### C. LOFT CONSUMER STORE / POS (standalone)
 Own branding, login and retail navigation:

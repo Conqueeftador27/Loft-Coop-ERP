@@ -10,6 +10,7 @@ import {
   Download,
   LayoutDashboard,
   LogOut,
+  Menu,
   Package,
   Plus,
   Receipt,
@@ -155,6 +156,7 @@ export function StoreLayout() {
   const { state, dispatch } = useDemo()
   const navigate = useNavigate()
   const location = useLocation()
+  const [moreOpen, setMoreOpen] = useState(false)
   const session = state.storeSession
   if (!session) return <Navigate to="/consumer-store/login" replace />
 
@@ -203,7 +205,7 @@ export function StoreLayout() {
           </div>
         </div>
         <div className="mx-auto max-w-[1440px] px-2">
-          <nav className="flex items-center gap-0.5 overflow-x-auto">
+          <nav className="hidden items-center gap-0.5 overflow-x-auto md:flex">
             {nav.map((n) => (
               <NavLink key={n.path} to={n.path} end={n.end} className={({ isActive }) => `flex items-center gap-1.5 whitespace-nowrap rounded-t-md px-3 py-2 text-[11px] font-medium transition ${isActive ? 'bg-emerald-50/70 text-emerald-800 shadow-[inset_0_-2px_0_0_var(--color-emerald-600)]' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'}`}>
                 <n.icon size={13} /> {n.label}
@@ -213,7 +215,7 @@ export function StoreLayout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] px-3 py-4 sm:px-4">
+      <main className="mx-auto w-full max-w-[1440px] px-3 pb-20 pt-4 sm:px-4 md:pb-4">
         {restricted ? (
           <div className="mx-auto mt-12 max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600"><ShieldCheck size={22} /></div>
@@ -228,6 +230,36 @@ export function StoreLayout() {
       <footer className="mx-auto max-w-[1440px] px-4 pb-4 text-[9.5px] text-slate-400">
         LOFT Consumer Store / POS · Connected to LOFT COOP ERP · Demo build, no real payments.
       </footer>
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        {[{ label: 'Home', path: '/consumer-store', icon: LayoutDashboard, end: true }, { label: 'POS', path: '/consumer-store/pos', icon: ScanLine }, { label: 'Sales', path: '/consumer-store/sales', icon: ReceiptText }, { label: 'Cash', path: '/consumer-store/cash', icon: Wallet }].map((i) => (
+          <NavLink key={i.path} to={i.path} end={i.end} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[9px] font-medium ${isActive ? 'text-emerald-700' : 'text-slate-400'}`}>
+            <i.icon size={17} /> {i.label}
+          </NavLink>
+        ))}
+        <button onClick={() => setMoreOpen(true)} className="flex flex-col items-center gap-0.5 py-2 text-[9px] font-medium text-slate-400">
+          <Menu size={17} /> More
+        </button>
+      </nav>
+
+      {moreOpen && (
+        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setMoreOpen(false)}>
+          <div className="absolute inset-0 bg-navy-950/50" />
+          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white p-3" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-slate-200" />
+            <div className="grid grid-cols-2 gap-1.5">
+              {nav.map((n) => (
+                <Link key={n.path} to={n.path} onClick={() => setMoreOpen(false)} className="flex items-center gap-2 rounded-lg border border-slate-100 px-2.5 py-2 text-[11px] text-slate-600">
+                  <n.icon size={13} className="text-emerald-600" /> {n.label}
+                </Link>
+              ))}
+            </div>
+            <button onClick={() => { setMoreOpen(false); logout() }} className="mt-1.5 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[11px] text-rose-600">
+              <LogOut size={13} /> Sign out
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

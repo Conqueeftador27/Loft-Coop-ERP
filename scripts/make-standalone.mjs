@@ -27,8 +27,12 @@ html = html.replace(/<script type="module"[^>]*src="([^"]+\.js)"[^>]*><\/script>
   return `<script type="module">\n${js}\n</script>`
 })
 
-// These point at files that won't exist next to a shared single file
-html = html.replace(/<link rel="modulepreload"[^>]*>/g, '').replace(/<link rel="icon"[^>]*>/g, '')
+// These point at files that won't exist next to a shared single file (PWA features need HTTPS/localhost)
+html = html
+  .replace(/<link rel="modulepreload"[^>]*>/g, '')
+  .replace(/<link rel="icon"[^>]*>/g, '')
+  .replace(/<link rel="manifest"[^>]*>/g, '')
+  .replace(/<link rel="apple-touch-icon"[^>]*>/g, '')
 
 if (/src="\/assets|href="\/assets/.test(html)) {
   console.error('Standalone build still references external assets. Aborting.')

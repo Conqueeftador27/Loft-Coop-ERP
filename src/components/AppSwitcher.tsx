@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, LayoutGrid, Settings2, Store, Wallet } from 'lucide-react'
+import { ArrowUpRight, Check, LayoutGrid, Settings2, Smartphone, Store, Wallet } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useRole } from '../lib/role'
 import { Dropdown } from './ui'
@@ -7,6 +7,7 @@ const APPS = [
   { id: 'erp', name: 'LOFT COOP ERP', desc: 'Cooperative administration', path: '/dashboard/executive', icon: LayoutGrid, tone: 'bg-brand-50 text-brand-600', status: 'Current' },
   { id: 'member', name: 'LOFT Member Portal', desc: 'Member self-service banking', path: '/member-portal', icon: Wallet, tone: 'bg-sky-50 text-sky-600', status: 'Operational' },
   { id: 'store', name: 'LOFT Consumer Store / POS', desc: 'Retail store and point of sale', path: '/consumer-store', icon: Store, tone: 'bg-emerald-50 text-emerald-600', status: 'Operational' },
+  { id: 'mobile', name: 'LOFT Mobile Apps', desc: 'Phone & tablet previews · installable PWA', path: '/mobile-apps', icon: Smartphone, tone: 'bg-violet-50 text-violet-600', status: 'Preview' },
 ]
 
 export function AppSwitcher() {
