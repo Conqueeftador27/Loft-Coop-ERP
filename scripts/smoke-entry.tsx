@@ -25,6 +25,8 @@ import { MemberDocuments, MemberLoans, MemberNotifications, MemberPayments, Memb
 import { MemberCart, MemberCheckout, MemberProduct, ShopResults } from '../src/apps/member/MemberShop'
 import { MarketplaceHome, MemberCategories, MemberVouchers } from '../src/apps/member/MemberMarketplace'
 import { MemberAccounts, MemberCard, MemberOrderTracking, MemberOrders, MemberProfileHub } from '../src/apps/member/MemberHub'
+import { LocalMarketplace, MarketListingDetail, MerchantStorefront } from '../src/apps/member/MemberLocalMarket'
+import { MarketplaceMerchants } from '../src/pages/MarketplaceMerchants'
 import { StoreOnlineOrders } from '../src/apps/store/StoreOnlineOrders'
 import { MemberInstallments } from '../src/apps/member/MemberInstallments'
 import { InstallmentFinancing } from '../src/pages/InstallmentFinancing'
@@ -111,10 +113,13 @@ export async function run() {
     ['MemberLoans', <MemberLoans />], ['MemberPayments', <MemberPayments />], ['MemberNotifications', <MemberNotifications />], ['MemberInstallments', <MemberInstallments />],
     ['MemberDocuments', <MemberDocuments />], ['MemberSupport', <MemberSupport />], ['MemberSettings', <MemberSettings />],
     ['MemberShop', <MarketplaceHome />], ['ShopResults', <ShopResults />], ['MemberCategories', <MemberCategories />], ['MemberVouchers', <MemberVouchers />], ['MemberCart', <MemberCart />], ['MemberCheckout', <MemberCheckout />], ['MemberOrders', <MemberOrders />],
-    ['MemberAccounts', <MemberAccounts />], ['MemberCard', <MemberCard />], ['MemberProfileHub', <MemberProfileHub />],
+    ['MemberAccounts', <MemberAccounts />], ['MemberCard', <MemberCard />], ['MemberProfileHub', <MemberProfileHub />], ['LocalMarketplace', <LocalMarketplace />],
   ] as const) {
     test(name, wrap('/member-portal', el, MEMBER_SESSION))
   }
+  test('MerchantStorefront', wrap('/member-portal/merchant/MER-001', <Routes><Route path="/member-portal/merchant/:id" element={<MerchantStorefront />} /></Routes>, MEMBER_SESSION))
+  test('MarketListingDetail', wrap('/member-portal/listing/MKT-2001', <Routes><Route path="/member-portal/listing/:id" element={<MarketListingDetail />} /></Routes>, MEMBER_SESSION))
+  test('MarketplaceMerchants (ERP)', wrap('/procurement/marketplace', <MarketplaceMerchants />))
   test('MemberProduct', wrap('/member-portal/product/PRD-1001', <Routes><Route path="/member-portal/product/:id" element={<MemberProduct />} /></Routes>, MEMBER_SESSION))
   test('MemberOrderTracking', wrap('/member-portal/orders/ONL-2025-0002', <Routes><Route path="/member-portal/orders/:id" element={<MemberOrderTracking />} /></Routes>, MEMBER_SESSION))
 

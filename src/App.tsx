@@ -12,6 +12,7 @@ import { MemberDocuments, MemberLoans, MemberNotifications, MemberPayments, Memb
 import { MemberCart, MemberCheckout, MemberProduct, ShopResults } from './apps/member/MemberShop'
 import { MarketplaceHome, MemberCategories, MemberVouchers } from './apps/member/MemberMarketplace'
 import { MemberAccounts, MemberCard, MemberOrderTracking, MemberOrders, MemberProfileHub } from './apps/member/MemberHub'
+import { LocalMarketplace, MarketListingDetail, MerchantStorefront } from './apps/member/MemberLocalMarket'
 import { MemberInstallments } from './apps/member/MemberInstallments'
 import { InstallmentFinancing } from './pages/InstallmentFinancing'
 import { StoreAdmin, StoreCash, StoreDashboard, StoreInventory, StoreLayout, StoreLogin, StoreMembers, StoreProducts, StoreReports, StoreSales } from './apps/store/StoreApp'
@@ -25,6 +26,7 @@ import { LoanApplications } from './pages/LoanApplications'
 import { ShareCapitalLive } from './pages/ShareCapitalLive'
 import { SavingsLive } from './pages/SavingsLive'
 import { LoanPaymentsLive } from './pages/LoanPaymentsLive'
+import { MarketplaceMerchants } from './pages/MarketplaceMerchants'
 import { AccountingJournal } from './pages/AccountingJournal'
 import { IntegrationMonitor } from './pages/IntegrationMonitor'
 import { RolesPermissions } from './pages/RolesPermissions'
@@ -88,6 +90,7 @@ export default function App() {
                 <Route path="/savings/accounts" element={<SavingsLive />} />
                 <Route path="/savings/transactions" element={<SavingsLive />} />
                 <Route path="/savings/withdrawals" element={<SavingsLive />} />
+                <Route path="/procurement/marketplace" element={<MarketplaceMerchants />} />
                 <Route path="/loans/installments" element={<InstallmentFinancing />} />
                 <Route path="/loans/approvals" element={<ApprovalQueue />} />
                 <Route path="/pos/terminal" element={<PosTerminal />} />
@@ -125,6 +128,9 @@ export default function App() {
                 <Route path="shop/category/:category" element={<ShopResults />} />
                 <Route path="categories" element={<MemberCategories />} />
                 <Route path="vouchers" element={<MemberVouchers />} />
+                <Route path="marketplace" element={<LocalMarketplace />} />
+                <Route path="merchant/:id" element={<MerchantStorefront />} />
+                <Route path="listing/:id" element={<MarketListingDetail />} />
                 <Route path="product/:id" element={<MemberProduct />} />
                 <Route path="cart" element={<MemberCart />} />
                 <Route path="checkout" element={<MemberCheckout />} />

@@ -385,14 +385,14 @@ export function MemberCart() {
             </div>
             <div className="divide-y divide-slate-100">
               {lines.map((l) => {
-                const available = availableQty(state, l.code)
+                const available = l.market ? l.product.stock : availableQty(state, l.code)
                 return (
                   <div key={l.code} className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <input type="checkbox" checked={l.selected} onChange={() => dispatch({ type: 'CART_TOGGLE', code: l.code })} className="accent-brand-600" aria-label={`Select ${l.product.name}`} />
                     <CategoryArt category={shopCategoryOf(l.product)} className="h-12 w-12 shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <Link to={`/member-portal/product/${l.code}`} className="truncate text-[11.5px] font-medium text-slate-700 hover:text-brand-700">{l.product.name}</Link>
-                      <p className="text-[9.5px] text-slate-400">{l.code} · {peso(l.product.price)} / {l.product.unit} · {available} available</p>
+                      <Link to={l.market ? `/member-portal/listing/${l.code}` : `/member-portal/product/${l.code}`} className="truncate text-[11.5px] font-medium text-slate-700 hover:text-brand-700">{l.product.name}</Link>
+                      <p className="text-[9.5px] text-slate-400">{l.code} · {peso(l.product.price)} / {l.product.unit} · {available} available{l.market && <span className="text-emerald-600"> · Sold by {l.sellerName}</span>}</p>
                     </div>
                     <div className="flex items-center rounded-lg border border-slate-200">
                       <button onClick={() => dispatch({ type: 'CART_SET', code: l.code, qty: l.qty - 1 })} className="p-1 text-slate-500 hover:bg-slate-50"><Minus size={11} /></button>
@@ -512,9 +512,9 @@ export function MemberCheckout() {
       toast({ tone: 'error', title: 'Your cart is empty' })
       return
     }
-    const short = lines.find((l) => l.qty > availableQty(state, l.code))
+    const short = lines.find((l) => l.qty > (l.market ? l.product.stock : availableQty(state, l.code)))
     if (short) {
-      toast({ tone: 'error', title: 'Stock changed', message: `${short.product.name} has only ${availableQty(state, short.code)} available.` })
+      toast({ tone: 'error', title: 'Stock changed', message: `${short.product.name} has only ${short.market ? short.product.stock : availableQty(state, short.code)} available.` })
       return
     }
     if (creditExceeded) {
@@ -525,7 +525,8 @@ export function MemberCheckout() {
       toast({ tone: 'error', title: 'Credit declined', message: 'Choose another payment method or simulate an approval.' })
       return
     }
-    const items: OrderItem[] = lines.map((l) => ({ code: l.code, name: l.product.name, qty: l.qty, price: l.product.price, memberPrice: Math.round(l.memberTotal / l.qty * 100) / 100 }))
+    const items: OrderItem[] = lines.map((l) => ({ code: l.code, name: l.product.name, qty: l.qty, price: l.product.price, memberPrice: Math.round((l.memberTotal / l.qty) * 100) / 100, sellerId: l.sellerId, sellerName: l.sellerName ?? undefined }))
+    const sellerIds = Array.from(new Set(lines.map((l) => l.sellerId).filter(Boolean)))
     const seq = state.onlineOrders.length + 1
     const order: OnlineOrder = {
       id: `ONL-2025-${String(seq).padStart(4, '0')}`,
@@ -552,6 +553,8 @@ export function MemberCheckout() {
       createdAt: '2025-12-19T10:42:00',
       voucherCode: voucher?.code,
       voucherDiscount,
+      sellerId: sellerIds.length === 1 ? (sellerIds[0] as string) : undefined,
+      sellerName: sellerIds.length === 1 ? lines.find((l) => l.sellerId)?.sellerName ?? undefined : undefined,
     }
     dispatch({ type: 'PLACE_ORDER', order })
     setPlaced(order)

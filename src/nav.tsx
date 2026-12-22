@@ -198,6 +198,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Procurement Dashboard', path: '/procurement' },
       { label: 'Purchase Requisitions', path: '/procurement/requisitions' },
       { label: 'Supplier Directory', path: '/procurement/suppliers' },
+      { label: 'Marketplace Merchants', path: '/procurement/marketplace' },
       { label: 'Supplier Accreditation', path: '/procurement/accreditation' },
       { label: 'Purchase Orders', path: '/procurement/orders', badge: '2' },
       { label: 'Receiving Reports', path: '/procurement/receiving' },

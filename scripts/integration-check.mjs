@@ -343,6 +343,33 @@ try {
   const vfd = mh.VOUCHERS.find((v) => v.code === 'VCH-FD')
   assert(mh.voucherDiscountFor(vfd, 100, 50).delivery === 0, 'free-delivery voucher waives the delivery fee')
 
+  // ==================== Local merchant marketplace ====================
+  let mk = store.seedState()
+  assert(mk.merchants.length >= 6 && mk.marketListings.length >= 18, 'marketplace seeds merchants and listings')
+  const pendingListing = mk.marketListings.find((l) => l.status === 'Pending Approval')
+  mk = store.demoReducer(mk, { type: 'APPROVE_LISTING', listingId: pendingListing.id, decision: 'Active', approver: 'Admin' })
+  assert(mk.marketListings.find((l) => l.id === pendingListing.id).status === 'Active', 'listing approval publishes it to the Member Hub')
+  mk = store.demoReducer(mk, { type: 'CART_ADD', code: 'MKT-2001', sellerId: 'MER-001' })
+  assert(mk.cart[0].sellerId === 'MER-001', 'marketplace item is carted with its seller')
+  const cartView = store.cartLines(mk)
+  assert(cartView[0].market === true && cartView[0].sellerName.includes('Aling Nena'), 'cart resolves the local merchant name')
+  const sellerStock = mk.marketListings.find((l) => l.id === 'MKT-2001').stock
+  const mOrder = {
+    id: 'ONL-MKT-TEST', ref: 'MH-MKT-TEST', sellerId: 'MER-001', sellerName: "Aling Nena's Fresh Produce",
+    memberId: mk.members[0].id, memberName: mk.members[0].name, memberNo: mk.members[0].memberNo,
+    items: [{ code: 'MKT-2001', name: 'Fresh Tomatoes 1kg', qty: 2, price: 65, memberPrice: 65, sellerId: 'MER-001', sellerName: "Aling Nena's Fresh Produce" }],
+    subtotal: 130, discount: 0, deliveryFee: 0, total: 130, payment: 'Cash on Pickup', paymentStatus: 'Pending',
+    fulfillment: 'Pickup', branch: 'Main Office', contact: '0917-000-0000', status: 'Pending Confirmation',
+    timeline: [{ status: 'Pending Confirmation', at: store.DEMO_NOW, by: 'Member' }], createdAt: store.DEMO_NOW,
+  }
+  mk = store.demoReducer(mk, { type: 'PLACE_ORDER', order: mOrder })
+  mk = store.demoReducer(mk, { type: 'ORDER_STATUS', orderId: 'ONL-MKT-TEST', status: 'Completed', by: 'Store Manager' })
+  assert(mk.marketListings.find((l) => l.id === 'MKT-2001').stock === sellerStock - 2, 'completed marketplace order deducts the merchant listing stock')
+  mk = store.demoReducer(mk, { type: 'MERCHANT_STATUS', merchantId: 'MER-001', status: 'Suspended' })
+  assert(mk.merchants.find((m) => m.id === 'MER-001').status === 'Suspended', 'merchant status can be managed from the ERP')
+  mk = store.demoReducer(mk, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full' })
+  assert(mk.marketListings.find((l) => l.id === 'MKT-2001').stock === store.seedState().marketListings.find((l) => l.id === 'MKT-2001').stock && mk.merchants.find((m) => m.id === 'MER-001').status === 'Active', 'marketplace resets to baseline')
+
   console.log(checks.map((c) => `PASS  ${c}`).join('\n'))
   if (failures.length) {
     console.log(`\n${failures.length} FAILED:`)

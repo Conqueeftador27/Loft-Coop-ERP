@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   ShoppingCart,
+  Store,
   Ticket,
   UserRound,
   Wallet,
@@ -251,6 +252,7 @@ export function MemberLogin() {
 const MEMBER_NAV = [
   { label: 'My Dashboard', path: '/member-portal', icon: LayoutDashboard, end: true },
   { label: 'Grocery Shop', path: '/member-portal/shop', icon: ShoppingBag },
+  { label: 'Local Marketplace', path: '/member-portal/marketplace', icon: Store },
   { label: 'Shop Categories', path: '/member-portal/categories', icon: Package },
   { label: 'Voucher Center', path: '/member-portal/vouchers', icon: Ticket },
   { label: 'My Orders', path: '/member-portal/orders', icon: Package },

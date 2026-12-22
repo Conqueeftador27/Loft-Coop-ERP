@@ -119,9 +119,9 @@ export const installmentAmortization = (principal: number, annualRate: number, t
   return r === 0 ? Math.round((principal / term) * 100) / 100 : Math.round(((principal * r) / (1 - Math.pow(1 + r, -term))) * 100) / 100
 }
 
-export type CartLine = { code: string; qty: number; selected: boolean }
+export type CartLine = { code: string; qty: number; selected: boolean; sellerId?: string }
 export type OrderStatus = 'Pending Confirmation' | 'Pending Payment' | 'Confirmed' | 'Accepted' | 'Preparing' | 'Ready for Pickup' | 'Out for Delivery' | 'Completed' | 'Cancelled' | 'Refunded'
-export type OrderItem = { code: string; name: string; qty: number; price: number; memberPrice: number }
+export type OrderItem = { code: string; name: string; qty: number; price: number; memberPrice: number; sellerId?: string; sellerName?: string }
 export type OnlineOrder = {
   id: string
   ref: string
@@ -147,6 +147,33 @@ export type OnlineOrder = {
   createdAt: string
   voucherCode?: string
   voucherDiscount?: number
+  sellerId?: string
+  sellerName?: string
+}
+
+export type Merchant = {
+  id: string
+  name: string
+  owner: string
+  category: string
+  barangay: string
+  contact: string
+  rating: number
+  joined: string
+  status: 'Active' | 'Pending' | 'Suspended'
+}
+
+export type MarketListing = {
+  id: string
+  sellerId: string
+  name: string
+  category: string
+  price: number
+  unit: string
+  stock: number
+  description: string
+  postedAt: string
+  status: 'Active' | 'Pending Approval' | 'Out of Stock' | 'Rejected'
 }
 
 export const ORDER_FLOW: OrderStatus[] = ['Pending Confirmation', 'Pending Payment', 'Confirmed', 'Accepted', 'Preparing', 'Ready for Pickup', 'Out for Delivery', 'Completed']
@@ -238,6 +265,8 @@ export type DemoState = {
   recentSearches: string[]
   recentlyViewed: string[]
   cartVoucher: string | null
+  merchants: Merchant[]
+  marketListings: MarketListing[]
 }
 
 export type DemoAction =
@@ -282,7 +311,7 @@ export type DemoAction =
   | { type: 'APPROVE_INSTALLMENT'; appId: string; decision: 'Approved' | 'Rejected'; approver: string; remarks?: string }
   | { type: 'RELEASE_INSTALLMENT'; appId: string; user: string }
   | { type: 'PAY_INSTALLMENT'; appId: string; amount: number; orNo: string; method: string; sourceAccountId?: string }
-  | { type: 'CART_ADD'; code: string; qty?: number }
+  | { type: 'CART_ADD'; code: string; qty?: number; sellerId?: string }
   | { type: 'CART_SET'; code: string; qty: number }
   | { type: 'CART_REMOVE'; code: string }
   | { type: 'CART_CLEAR' }
@@ -295,6 +324,8 @@ export type DemoAction =
   | { type: 'RECORD_SEARCH'; term: string }
   | { type: 'VIEW_PRODUCT'; code: string }
   | { type: 'SET_CART_VOUCHER'; code: string | null }
+  | { type: 'APPROVE_LISTING'; listingId: string; decision: 'Active' | 'Rejected'; approver: string }
+  | { type: 'MERCHANT_STATUS'; merchantId: string; status: Merchant['status'] }
   | { type: 'PLACE_ORDER'; order: OnlineOrder }
   | { type: 'ORDER_STATUS'; orderId: string; status: OrderStatus; by: string; note?: string }
   | { type: 'CLEAR_ORDERS' }
@@ -465,6 +496,34 @@ export function seedState(): DemoState {
     recentSearches: ['rice', 'coffee'],
     recentlyViewed: ['PRD-1002', 'PRD-1004'],
     cartVoucher: null,
+    merchants: [
+      { id: 'MER-001', name: "Aling Nena's Fresh Produce", owner: 'Nena R. Baltazar', category: 'Fruits & Vegetables', barangay: 'Brgy. Sevilla, San Fernando', contact: '0917-441-2200', rating: 4.8, joined: '2024-03-12', status: 'Active' },
+      { id: 'MER-002', name: 'Bauang Homemade Delights', owner: 'Cora M. de Guzman', category: 'Snacks & Bakery', barangay: 'Bauang', contact: '0918-332-7741', rating: 4.7, joined: '2024-06-02', status: 'Active' },
+      { id: 'MER-003', name: 'Agoo Hardware & Home', owner: 'Arturo S. Bautista', category: 'Household Essentials', barangay: 'Agoo', contact: '0920-118-4477', rating: 4.5, joined: '2023-11-18', status: 'Active' },
+      { id: 'MER-004', name: 'La Union Coffee Roasters', owner: 'Paolo D. Mendoza', category: 'Beverages', barangay: 'San Fernando', contact: '0916-889-0022', rating: 4.9, joined: '2025-10-04', status: 'Pending' },
+      { id: 'MER-005', name: 'North Fresh Seafood', owner: 'Eddie L. Ramos', category: 'Meat & Seafood', barangay: 'Bauang', contact: '0995-220-7710', rating: 4.6, joined: '2024-01-22', status: 'Active' },
+      { id: 'MER-006', name: "Tita Baby's Care Corner", owner: 'Baby A. Ocampo', category: 'Personal Care', barangay: 'San Fernando', contact: '0917-556-7788', rating: 4.4, joined: '2025-02-09', status: 'Active' },
+    ],
+    marketListings: [
+      { id: 'MKT-2001', sellerId: 'MER-001', name: 'Fresh Tomatoes 1kg', category: 'Fruits & Vegetables', price: 65, unit: 'kg', stock: 40, description: 'Vine-ripened tomatoes from Bacnotan farms.', postedAt: '2025-12-12', status: 'Active' },
+      { id: 'MKT-2002', sellerId: 'MER-001', name: 'Pechay Bundle', category: 'Fruits & Vegetables', price: 25, unit: 'bundle', stock: 60, description: 'Crisp native pechay, harvested this morning.', postedAt: '2025-12-15', status: 'Active' },
+      { id: 'MKT-2003', sellerId: 'MER-001', name: 'Carabao Mango 1kg', category: 'Fruits & Vegetables', price: 120, unit: 'kg', stock: 25, description: 'Sweet carabao mangoes from La Union.', postedAt: '2025-12-14', status: 'Active' },
+      { id: 'MKT-2004', sellerId: 'MER-002', name: 'Bibingka (4 pcs)', category: 'Snacks', price: 120, unit: 'pack', stock: 15, description: 'Rice cake with salted egg and cheese.', postedAt: '2025-12-16', status: 'Active' },
+      { id: 'MKT-2005', sellerId: 'MER-002', name: 'Tupig (6 pcs)', category: 'Snacks', price: 90, unit: 'pack', stock: 20, description: 'Grilled sticky rice in banana leaf.', postedAt: '2025-12-15', status: 'Active' },
+      { id: 'MKT-2006', sellerId: 'MER-002', name: 'Homemade Peanut Brittle', category: 'Snacks', price: 75, unit: 'jar', stock: 18, description: 'Crunchy local peanut brittle.', postedAt: '2025-12-10', status: 'Pending Approval' },
+      { id: 'MKT-2007', sellerId: 'MER-003', name: 'Broom (soft tambo)', category: 'Household Essentials', price: 85, unit: 'pc', stock: 30, description: 'Handmade tambo broom.', postedAt: '2025-11-28', status: 'Active' },
+      { id: 'MKT-2008', sellerId: 'MER-003', name: 'Plastic Pail 12L', category: 'Household Essentials', price: 150, unit: 'pc', stock: 14, description: 'Heavy-duty household pail.', postedAt: '2025-11-30', status: 'Active' },
+      { id: 'MKT-2009', sellerId: 'MER-003', name: 'Dust Pan & Brush Set', category: 'Household Essentials', price: 110, unit: 'set', stock: 9, description: 'Household cleaning set.', postedAt: '2025-12-05', status: 'Active' },
+      { id: 'MKT-2010', sellerId: 'MER-004', name: 'Robusta Coffee Beans 500g', category: 'Beverages', price: 280, unit: 'pack', stock: 22, description: 'Locally roasted La Union robusta.', postedAt: '2025-12-18', status: 'Pending Approval' },
+      { id: 'MKT-2011', sellerId: 'MER-004', name: 'Cold Brew Bottle 500ml', category: 'Beverages', price: 160, unit: 'bottle', stock: 12, description: 'Ready-to-drink cold brew.', postedAt: '2025-12-18', status: 'Pending Approval' },
+      { id: 'MKT-2012', sellerId: 'MER-005', name: 'Fresh Bangus 1kg', category: 'Meat & Seafood', price: 190, unit: 'kg', stock: 16, description: 'Catch of the day from Bauang.', postedAt: '2025-12-17', status: 'Active' },
+      { id: 'MKT-2013', sellerId: 'MER-005', name: 'Tiger Prawns 500g', category: 'Meat & Seafood', price: 260, unit: 'pack', stock: 8, description: 'Fresh tiger prawns.', postedAt: '2025-12-16', status: 'Active' },
+      { id: 'MKT-2014', sellerId: 'MER-005', name: 'Squid 1kg', category: 'Meat & Seafood', price: 220, unit: 'kg', stock: 10, description: 'Cleaned fresh squid.', postedAt: '2025-12-15', status: 'Active' },
+      { id: 'MKT-2015', sellerId: 'MER-006', name: 'Herbal Soap 3-pack', category: 'Personal Care', price: 135, unit: 'pack', stock: 26, description: 'Handmade calamansi herbal soap.', postedAt: '2025-12-08', status: 'Active' },
+      { id: 'MKT-2016', sellerId: 'MER-006', name: 'Coconut Oil 250ml', category: 'Personal Care', price: 95, unit: 'bottle', stock: 34, description: 'Cold-pressed virgin coconut oil.', postedAt: '2025-12-09', status: 'Active' },
+      { id: 'MKT-2017', sellerId: 'MER-006', name: 'Lip Balm', category: 'Personal Care', price: 45, unit: 'pc', stock: 50, description: 'Beeswax lip balm.', postedAt: '2025-12-11', status: 'Active' },
+      { id: 'MKT-2018', sellerId: 'MER-002', name: 'Kakanin Family Pack', category: 'Snacks', price: 210, unit: 'pack', stock: 0, description: 'Assorted native rice cakes.', postedAt: '2025-12-01', status: 'Out of Stock' },
+    ],
     onlineOrders: [
       {
         id: 'ONL-2025-0002',
@@ -671,6 +730,8 @@ const resetDemo = (state: DemoState, scope: 'full' | 'entries' | 'default', user
       recentSearches: baseline.recentSearches,
       recentlyViewed: baseline.recentlyViewed,
       cartVoucher: baseline.cartVoucher,
+      merchants: baseline.merchants,
+      marketListings: baseline.marketListings,
     }
   }
   return { ...baseline, ...common }
@@ -1110,19 +1171,21 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
     }
 
     case 'CART_ADD': {
-      const p = state.products.find((x) => x.code === action.code)
-      if (!p) return state
+      const product = state.products.find((x) => x.code === action.code)
+      const listing = state.marketListings.find((l) => l.id === action.code)
+      const stock = product?.stock ?? listing?.stock
+      if (stock === undefined) return state
       const existing = state.cart.find((c) => c.code === action.code)
-      const qty = Math.min(p.stock, (existing?.qty ?? 0) + (action.qty ?? 1))
-      return { ...state, cart: [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty, selected: existing?.selected ?? true }] }
+      const qty = Math.min(stock, (existing?.qty ?? 0) + (action.qty ?? 1))
+      return { ...state, cart: [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty, selected: existing?.selected ?? true, sellerId: action.sellerId ?? existing?.sellerId }] }
     }
 
     case 'CART_SET': {
-      const p = state.products.find((x) => x.code === action.code)
-      if (!p) return state
+      const stock = state.products.find((p) => p.code === action.code)?.stock ?? state.marketListings.find((l) => l.id === action.code)?.stock ?? 0
       const existing = state.cart.find((c) => c.code === action.code)
-      const qty = Math.max(0, Math.min(p.stock, action.qty))
-      return { ...state, cart: qty === 0 ? state.cart.filter((c) => c.code !== action.code) : [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty, selected: existing?.selected ?? true }] }
+      if (!existing && stock === 0) return state
+      const qty = Math.max(0, Math.min(stock, action.qty))
+      return { ...state, cart: qty === 0 ? state.cart.filter((c) => c.code !== action.code) : [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty, selected: existing?.selected ?? true, sellerId: existing?.sellerId }] }
     }
 
     case 'CART_REMOVE':
@@ -1147,7 +1210,7 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
       const line = state.savedForLater.find((c) => c.code === action.code)
       if (!line) return state
       const existing = state.cart.find((c) => c.code === action.code)
-      return { ...state, savedForLater: state.savedForLater.filter((c) => c.code !== action.code), cart: [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty: (existing?.qty ?? 0) + line.qty, selected: true }] }
+      return { ...state, savedForLater: state.savedForLater.filter((c) => c.code !== action.code), cart: [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty: (existing?.qty ?? 0) + line.qty, selected: true, sellerId: line.sellerId }] }
     }
 
     case 'FAVORITE_TOGGLE':
@@ -1168,6 +1231,24 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
     case 'SET_CART_VOUCHER':
       return { ...state, cartVoucher: action.code }
 
+    case 'APPROVE_LISTING': {
+      const listing = state.marketListings.find((l) => l.id === action.listingId)
+      if (!listing || listing.status !== 'Pending Approval') return state
+      let s: DemoState = { ...state, marketListings: state.marketListings.map((l) => (l.id === listing.id ? { ...l, status: action.decision } : l)) }
+      s = addSync(s, { source: 'ERP', target: 'Marketplace → Member Hub', event: `Listing ${action.decision} ${listing.id}`, records: 1 })
+      s = writeAudit(s, { user: action.approver, module: 'Marketplace', reference: listing.id, previous: 'Pending Approval', next: action.decision, status: action.decision })
+      return s
+    }
+
+    case 'MERCHANT_STATUS': {
+      const merchant = state.merchants.find((m) => m.id === action.merchantId)
+      if (!merchant || merchant.status === action.status) return state
+      let s: DemoState = { ...state, merchants: state.merchants.map((m) => (m.id === merchant.id ? { ...m, status: action.status } : m)) }
+      s = addSync(s, { source: 'ERP', target: 'Marketplace → Member Hub', event: `Merchant ${action.status} ${merchant.id}`, records: 1 })
+      s = writeAudit(s, { user: 'Marketplace Admin', module: 'Marketplace', reference: merchant.id, previous: merchant.status, next: action.status, status: action.status })
+      return s
+    }
+
     case 'PLACE_ORDER': {
       const order = action.order
       let s: DemoState = { ...state, cart: [], onlineOrders: [order, ...state.onlineOrders] }
@@ -1186,13 +1267,19 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
       }
       if (action.status === 'Completed') {
         const products = state.products.map((p) => {
-          const item = order.items.find((i) => i.code === p.code)
+          const item = order.items.find((i) => !i.sellerId && i.code === p.code)
           if (!item) return p
           const next = { ...p, stock: Math.max(0, p.stock - item.qty) }
           return { ...next, status: productStatus(next) }
         })
+        const marketListings = state.marketListings.map((l) => {
+          const item = order.items.find((i) => i.sellerId && i.code === l.id)
+          if (!item) return l
+          const stock = Math.max(0, l.stock - item.qty)
+          return { ...l, stock, status: stock === 0 ? ('Out of Stock' as const) : l.status === 'Out of Stock' ? ('Active' as const) : l.status }
+        })
         const movements: StockMovement[] = order.items.map((i, idx) => ({ id: `${order.id}-C${idx + 1}`, date: DEMO_NOW.slice(0, 10), code: i.code, name: i.name, type: 'Sale', qty: -i.qty, reference: order.ref, user: action.by }))
-        s = { ...s, products, movements: [...movements, ...s.movements] }
+        s = { ...s, products, marketListings, movements: [...movements, ...s.movements] }
       }
       s = addSync(s, { source: 'Consumer Store', target: 'ERP · Online Orders', event: `${order.ref} → ${action.status}`, records: 1 })
       s = writeAudit(s, { user: action.by, module: 'Online Orders', reference: order.ref, previous: order.status, next: action.status, status: 'Updated' })
@@ -1217,7 +1304,7 @@ const MUTATING_ACTIONS = new Set<DemoAction['type']>([
   'POS_SALE', 'VOID_SALE', 'SUBMIT_LOAN', 'PAY_LOAN', 'SAVINGS_DEPOSIT', 'MEMBER_REQUEST', 'SUPPORT_TICKET',
   'ADD_MEMBER', 'UPDATE_MEMBER_STATUS', 'SHARE_CONTRIBUTION', 'SAVINGS_WITHDRAWAL', 'APPROVE_LOAN', 'DISBURSE_LOAN',
   'RECEIVE_PO', 'POST_PAYROLL', 'POST_DEPRECIATION', 'OPEN_SHIFT', 'CLOSE_SHIFT', 'CASH_MOVEMENT', 'UPDATE_APP',
-  'RETRY_SYNC', 'UPDATE_SETTINGS', 'APPLY_INSTALLMENT', 'APPROVE_INSTALLMENT', 'RELEASE_INSTALLMENT', 'PAY_INSTALLMENT', 'PLACE_ORDER', 'ORDER_STATUS',
+  'RETRY_SYNC', 'UPDATE_SETTINGS', 'APPLY_INSTALLMENT', 'APPROVE_INSTALLMENT', 'RELEASE_INSTALLMENT', 'PAY_INSTALLMENT', 'PLACE_ORDER', 'ORDER_STATUS', 'APPROVE_LISTING', 'MERCHANT_STATUS',
 ])
 
 const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
@@ -1249,6 +1336,8 @@ const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
   PAY_INSTALLMENT: 'Installment Financing',
   PLACE_ORDER: 'Member Hub',
   ORDER_STATUS: 'Online Orders',
+  APPROVE_LISTING: 'Marketplace',
+  MERCHANT_STATUS: 'Marketplace',
 }
 
 export function demoReducer(state: DemoState, action: DemoAction): DemoState {
@@ -1395,14 +1484,23 @@ export const installmentAppsFor = (state: DemoState, member: MemberRecord) => st
 export const activeInstallmentBalance = (state: DemoState, member: MemberRecord) => installmentAppsFor(state, member).filter((a) => a.status === 'Active').reduce((s, a) => s + a.balance, 0)
 export const installmentItem = (state: DemoState, id: string) => state.installmentItems.find((i) => i.id === id)
 
-export const cartLines = (state: DemoState) =>
+export type CartLineView = { code: string; qty: number; selected: boolean; sellerId?: string; market: boolean; sellerName: string | null; product: Product; lineTotal: number; memberTotal: number }
+
+export const cartLines = (state: DemoState): CartLineView[] =>
   state.cart
     .map((c) => {
+      const seller = c.sellerId ? state.merchants.find((m) => m.id === c.sellerId) : undefined
+      if (c.sellerId) {
+        const listing = state.marketListings.find((l) => l.id === c.code)
+        if (!listing) return null
+        const product: Product = { code: listing.id, name: listing.name, category: listing.category, warehouse: 'Local merchant', stock: listing.stock, reorder: 0, unit: listing.unit, cost: 0, price: listing.price, status: listing.stock > 0 ? 'In Stock' : 'Out of Stock' }
+        return { ...c, market: true, sellerName: seller?.name ?? 'Local merchant', product, lineTotal: listing.price * c.qty, memberTotal: listing.price * c.qty }
+      }
       const product = state.products.find((p) => p.code === c.code)
       if (!product) return null
-      return { ...c, product, lineTotal: product.price * c.qty, memberTotal: Math.round(product.price * (1 - state.settings.posDiscount / 100) * c.qty * 100) / 100 }
+      return { ...c, market: false, sellerName: null, product, lineTotal: product.price * c.qty, memberTotal: Math.round(product.price * (1 - state.settings.posDiscount / 100) * c.qty * 100) / 100 }
     })
-    .filter((x): x is NonNullable<typeof x> => Boolean(x))
+    .filter((x): x is CartLineView => Boolean(x))
 export const cartCount = (state: DemoState) => state.cart.reduce((s, c) => s + c.qty, 0)
 export const ordersFor = (state: DemoState, member: MemberRecord) => state.onlineOrders.filter((o) => o.memberId === member.id)
 export const reservedQty = (state: DemoState, code: string) =>

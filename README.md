@@ -58,13 +58,13 @@ the same deployment at `/member-portal` and `/consumer-store`.
 
 ```powershell
 npm run check:routes       # every sidebar item resolves to a screen; no duplicate paths
-npm run check:render       # SSR-renders all 193 screens and reports runtime errors
+npm run check:render       # SSR-renders all 197 screens and reports runtime errors
 npm run check:filters      # report filter engine (factors, dimensions, balanced totals)
 npm run check:integration  # cross-application workflows and the accounting engine
 npm run check:nav          # role-based navigation, multi-role union, permissions, preferences
 ```
 
-Expected: **193/193 screens rendered**, **19/19 filter checks**, **106/106 integration checks**,
+Expected: **197/197 screens rendered**, **19/19 filter checks**, **113/113 integration checks**,
 **25/25 navigation checks**.
 
 ---
@@ -176,7 +176,13 @@ checkout with pickup or delivery, six simulated payment methods (including coope
 with approval/rejection simulation), order tabs and tracking. Pending and suspended members see clear
 access restrictions instead. Orders are stored in the same demo dataset as the Consumer Store's
 **Online Orders** workspace, where store staff accept, prepare, mark ready/dispatch and complete them –
-the member's tracking updates instantly. Product images are illustrated category artwork; real photos
+the member's tracking updates instantly. **Local Merchant Marketplace:** alongside the cooperative's own grocery, members can shop products
+posted by local merchants and suppliers. Six verified merchant storefronts with 18 listings, seller
+grouping in the shared cart, and the same checkout, order tracking and Consumer Store Online Orders
+workspace. The ERP manages merchants and listing approvals under **Procurement → Marketplace
+Merchants**, and completing an order deducts the merchant listing's stock.
+
+Product images are illustrated category artwork; real photos
 dropped into `public/images/grocery/` are used automatically.
 
 ### C. LOFT CONSUMER STORE / POS (standalone)
