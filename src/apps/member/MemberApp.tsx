@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronRight,
+  CreditCard,
   Download,
   FileText,
   HandCoins,
@@ -16,6 +17,7 @@ import {
   Mail,
   MapPin,
   Menu,
+  Package,
   Phone,
   PiggyBank,
   Plus,
@@ -246,6 +248,10 @@ export function MemberLogin() {
 
 const MEMBER_NAV = [
   { label: 'My Dashboard', path: '/member-portal', icon: LayoutDashboard, end: true },
+  { label: 'Grocery Shop', path: '/member-portal/shop', icon: ShoppingBag },
+  { label: 'My Orders', path: '/member-portal/orders', icon: Package },
+  { label: 'My Accounts', path: '/member-portal/accounts', icon: Wallet },
+  { label: 'Digital Member Card', path: '/member-portal/member-card', icon: CreditCard },
   { label: 'My Membership', path: '/member-portal/membership', icon: UserRound },
   { label: 'My Share Capital', path: '/member-portal/share-capital', icon: Landmark },
   { label: 'My Savings & Deposits', path: '/member-portal/savings', icon: PiggyBank },
@@ -384,18 +390,16 @@ export function MemberLayout() {
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {[
           { label: 'Home', path: '/member-portal', icon: LayoutDashboard, end: true },
-          { label: 'Savings', path: '/member-portal/savings', icon: PiggyBank },
-          { label: 'Loans', path: '/member-portal/loans', icon: HandCoins },
-          { label: 'Payments', path: '/member-portal/payments', icon: Receipt },
+          { label: 'Shop', path: '/member-portal/shop', icon: ShoppingBag },
+          { label: 'My Accounts', path: '/member-portal/accounts', icon: Wallet },
+          { label: 'My Orders', path: '/member-portal/orders', icon: Package },
+          { label: 'Profile', path: '/member-portal/profile', icon: UserRound },
         ].map((i) => (
           <NavLink key={i.path} to={i.path} end={i.end} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[9px] font-medium ${isActive ? 'text-brand-700' : 'text-slate-400'}`}>
             <i.icon size={17} />
             {i.label}
           </NavLink>
         ))}
-        <button onClick={() => setDrawer(true)} className="flex flex-col items-center gap-0.5 py-2 text-[9px] font-medium text-slate-400">
-          <Menu size={17} /> More
-        </button>
       </nav>
 
       <Modal open={installHelp} onClose={() => setInstallHelp(false)} title="Install LOFT Member Portal" description="Add the portal to your home screen for an app-like experience." size="sm" footer={<Button onClick={() => setInstallHelp(false)}>Got it</Button>}>

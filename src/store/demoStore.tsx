@@ -119,6 +119,37 @@ export const installmentAmortization = (principal: number, annualRate: number, t
   return r === 0 ? Math.round((principal / term) * 100) / 100 : Math.round(((principal * r) / (1 - Math.pow(1 + r, -term))) * 100) / 100
 }
 
+export type CartLine = { code: string; qty: number }
+export type OrderStatus = 'Pending Confirmation' | 'Pending Payment' | 'Confirmed' | 'Accepted' | 'Preparing' | 'Ready for Pickup' | 'Out for Delivery' | 'Completed' | 'Cancelled' | 'Refunded'
+export type OrderItem = { code: string; name: string; qty: number; price: number; memberPrice: number }
+export type OnlineOrder = {
+  id: string
+  ref: string
+  memberId: string
+  memberName: string
+  memberNo: string
+  items: OrderItem[]
+  subtotal: number
+  discount: number
+  deliveryFee: number
+  total: number
+  payment: string
+  paymentStatus: 'Pending' | 'Paid' | 'For Approval' | 'Approved' | 'Declined'
+  fulfillment: 'Pickup' | 'Delivery'
+  branch?: string
+  pickupDate?: string
+  pickupTime?: string
+  address?: string
+  contact?: string
+  instructions?: string
+  status: OrderStatus
+  timeline: { status: string; at: string; by: string; note?: string }[]
+  createdAt: string
+}
+
+export const ORDER_FLOW: OrderStatus[] = ['Pending Confirmation', 'Pending Payment', 'Confirmed', 'Accepted', 'Preparing', 'Ready for Pickup', 'Out for Delivery', 'Completed']
+export const GROCERY_CATEGORIES = ['Rice & Grains', 'Canned Goods', 'Beverages', 'Snacks', 'Dairy Products', 'Frozen Goods', 'Meat & Seafood', 'Fruits & Vegetables', 'Household Essentials', 'Personal Care'] as const
+
 export type PosLine = { code: string; name: string; qty: number; price: number; cost: number }
 
 export type PosSale = {
@@ -197,6 +228,8 @@ export type DemoState = {
   lastActivityAt: string
   installmentItems: InstallmentItem[]
   installmentApps: InstallmentApplication[]
+  cart: CartLine[]
+  onlineOrders: OnlineOrder[]
 }
 
 export type DemoAction =
@@ -241,6 +274,13 @@ export type DemoAction =
   | { type: 'APPROVE_INSTALLMENT'; appId: string; decision: 'Approved' | 'Rejected'; approver: string; remarks?: string }
   | { type: 'RELEASE_INSTALLMENT'; appId: string; user: string }
   | { type: 'PAY_INSTALLMENT'; appId: string; amount: number; orNo: string; method: string; sourceAccountId?: string }
+  | { type: 'CART_ADD'; code: string; qty?: number }
+  | { type: 'CART_SET'; code: string; qty: number }
+  | { type: 'CART_REMOVE'; code: string }
+  | { type: 'CART_CLEAR' }
+  | { type: 'PLACE_ORDER'; order: OnlineOrder }
+  | { type: 'ORDER_STATUS'; orderId: string; status: OrderStatus; by: string; note?: string }
+  | { type: 'CLEAR_ORDERS' }
   | { type: 'RESET' }
 
 /* --------------------------------- seeding --------------------------------- */
@@ -401,6 +441,65 @@ export function seedState(): DemoState {
       { id: 'IA-2025-0002', memberId: 'M-2020-0531', itemId: 'INS-002', term: 18, downPayment: 5700, principal: 22800, rate: 12, monthlyAmortization: installmentAmortization(22800, 12, 18), status: 'Submitted', appliedAt: '2025-12-16', balance: 0, paidToDate: 0 },
       { id: 'IA-2025-0001', memberId: 'M-2019-0388', itemId: 'INS-005', term: 12, downPayment: 1900, principal: 7600, rate: 12, monthlyAmortization: installmentAmortization(7600, 12, 12), status: 'Approved', appliedAt: '2025-12-10', approvedBy: 'Rebecca V. Tolentino', balance: 0, paidToDate: 0 },
     ],
+    cart: [],
+    onlineOrders: [
+      {
+        id: 'ONL-2025-0002',
+        ref: 'MH-2025-0002',
+        memberId: 'M-2016-0001',
+        memberName: 'Maria Elena B. Dela Cruz',
+        memberNo: '10001',
+        items: [
+          { code: 'PRD-1001', name: 'Premium Rice 25kg', qty: 1, price: 1420, memberPrice: 1349 },
+          { code: 'PRD-1002', name: 'Canned Sardines 155g', qty: 4, price: 29, memberPrice: 27.55 },
+          { code: 'PRD-1008', name: 'Bottled Water 500ml', qty: 6, price: 15, memberPrice: 14.25 },
+        ],
+        subtotal: 1626,
+        discount: 81.3,
+        deliveryFee: 0,
+        total: 1544.7,
+        payment: 'Cash on Pickup',
+        paymentStatus: 'Pending',
+        fulfillment: 'Pickup',
+        branch: 'Main Office',
+        pickupDate: '2025-12-20',
+        pickupTime: '10:00 AM',
+        contact: '0917-845-2231',
+        status: 'Pending Confirmation',
+        timeline: [{ status: 'Pending Confirmation', at: '2025-12-19T09:30:00', by: 'Member' }],
+        createdAt: '2025-12-19T09:30:00',
+      },
+      {
+        id: 'ONL-2025-0001',
+        ref: 'MH-2025-0001',
+        memberId: 'M-2019-0388',
+        memberName: 'Lourdes T. Bacani',
+        memberNo: '10002',
+        items: [
+          { code: 'PRD-1003', name: 'Instant Coffee 100g', qty: 2, price: 105, memberPrice: 99.75 },
+          { code: 'PRD-1004', name: 'Laundry Powder 1kg', qty: 1, price: 89, memberPrice: 84.55 },
+          { code: 'PRD-1013', name: 'Fresh Milk 1L', qty: 2, price: 120, memberPrice: 114 },
+        ],
+        subtotal: 539,
+        discount: 26.95,
+        deliveryFee: 50,
+        total: 562.05,
+        payment: 'GCash',
+        paymentStatus: 'Paid',
+        fulfillment: 'Delivery',
+        address: '45 Gov. Luna St., San Fernando City, La Union',
+        contact: '0917-221-5566',
+        instructions: 'Leave with the guard if nobody is home.',
+        status: 'Preparing',
+        timeline: [
+          { status: 'Pending Confirmation', at: '2025-12-18T14:10:00', by: 'Member' },
+          { status: 'Confirmed', at: '2025-12-18T14:20:00', by: 'Store Supervisor' },
+          { status: 'Accepted', at: '2025-12-18T14:25:00', by: 'Store Supervisor' },
+          { status: 'Preparing', at: '2025-12-19T08:15:00', by: 'Cashier' },
+        ],
+        createdAt: '2025-12-18T14:10:00',
+      },
+    ],
   }
 }
 
@@ -541,6 +640,8 @@ const resetDemo = (state: DemoState, scope: 'full' | 'entries' | 'default', user
       cashDrawer: baseline.cashDrawer,
       installmentItems: baseline.installmentItems,
       installmentApps: baseline.installmentApps,
+      cart: baseline.cart,
+      onlineOrders: baseline.onlineOrders,
     }
   }
   return { ...baseline, ...common }
@@ -866,7 +967,7 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
 
     case 'CLEAR_TRANSACTIONS': {
       const seed = seedState()
-      return { ...state, posSales: seed.posSales, movements: seed.movements, ledger: seed.ledger, syncLogs: seed.syncLogs, journal: seed.journal, auditLog: seed.auditLog, notifications: seed.notifications, cashDrawer: seed.cashDrawer, shifts: seed.shifts, installmentApps: seed.installmentApps }
+      return { ...state, posSales: seed.posSales, movements: seed.movements, ledger: seed.ledger, syncLogs: seed.syncLogs, journal: seed.journal, auditLog: seed.auditLog, notifications: seed.notifications, cashDrawer: seed.cashDrawer, shifts: seed.shifts, installmentApps: seed.installmentApps, cart: seed.cart, onlineOrders: seed.onlineOrders }
     }
 
     case 'START_DEMO_SESSION':
@@ -979,6 +1080,62 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
       return s
     }
 
+    case 'CART_ADD': {
+      const p = state.products.find((x) => x.code === action.code)
+      if (!p) return state
+      const current = state.cart.find((c) => c.code === action.code)?.qty ?? 0
+      const qty = Math.min(p.stock, current + (action.qty ?? 1))
+      return { ...state, cart: [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty }] }
+    }
+
+    case 'CART_SET': {
+      const p = state.products.find((x) => x.code === action.code)
+      if (!p) return state
+      const qty = Math.max(0, Math.min(p.stock, action.qty))
+      return { ...state, cart: qty === 0 ? state.cart.filter((c) => c.code !== action.code) : [...state.cart.filter((c) => c.code !== action.code), { code: action.code, qty }] }
+    }
+
+    case 'CART_REMOVE':
+      return { ...state, cart: state.cart.filter((c) => c.code !== action.code) }
+
+    case 'CART_CLEAR':
+      return { ...state, cart: [] }
+
+    case 'PLACE_ORDER': {
+      const order = action.order
+      let s: DemoState = { ...state, cart: [], onlineOrders: [order, ...state.onlineOrders] }
+      s = addSync(s, { source: 'Member Portal', target: 'Consumer Store → Online Orders', event: `Online order ${order.ref} placed`, records: order.items.length })
+      s = writeAudit(s, { user: order.memberName, module: 'Member Hub', reference: order.ref, previous: 'Cart', next: `${order.status} · ${order.total}`, status: 'Submitted' })
+      return s
+    }
+
+    case 'ORDER_STATUS': {
+      const order = state.onlineOrders.find((o) => o.id === action.orderId)
+      if (!order || order.status === action.status) return state
+      const timeline = [...order.timeline, { status: action.status, at: DEMO_NOW, by: action.by, note: action.note }]
+      let s: DemoState = {
+        ...state,
+        onlineOrders: state.onlineOrders.map((o) => (o.id === order.id ? { ...o, status: action.status, timeline, paymentStatus: action.status === 'Accepted' && o.payment === 'Cooperative Account Credit' ? 'Approved' : o.paymentStatus } : o)),
+      }
+      if (action.status === 'Completed') {
+        const products = state.products.map((p) => {
+          const item = order.items.find((i) => i.code === p.code)
+          if (!item) return p
+          const next = { ...p, stock: Math.max(0, p.stock - item.qty) }
+          return { ...next, status: productStatus(next) }
+        })
+        const movements: StockMovement[] = order.items.map((i, idx) => ({ id: `${order.id}-C${idx + 1}`, date: DEMO_NOW.slice(0, 10), code: i.code, name: i.name, type: 'Sale', qty: -i.qty, reference: order.ref, user: action.by }))
+        s = { ...s, products, movements: [...movements, ...s.movements] }
+      }
+      s = addSync(s, { source: 'Consumer Store', target: 'ERP · Online Orders', event: `${order.ref} → ${action.status}`, records: 1 })
+      s = writeAudit(s, { user: action.by, module: 'Online Orders', reference: order.ref, previous: order.status, next: action.status, status: 'Updated' })
+      s = { ...s, notifications: [{ id: `NTF-${order.id}-${action.status}`, memberId: order.memberId, title: `Order ${action.status}`, body: `Your grocery order ${order.ref} is now ${action.status.toLowerCase()}.`, date: DEMO_NOW.slice(0, 10), read: false, type: 'Transaction' }, ...s.notifications] }
+      return s
+    }
+
+    case 'CLEAR_ORDERS':
+      return { ...state, onlineOrders: [] }
+
     case 'RESET':
       return seedState()
 
@@ -993,7 +1150,7 @@ const MUTATING_ACTIONS = new Set<DemoAction['type']>([
   'POS_SALE', 'VOID_SALE', 'SUBMIT_LOAN', 'PAY_LOAN', 'SAVINGS_DEPOSIT', 'MEMBER_REQUEST', 'SUPPORT_TICKET',
   'ADD_MEMBER', 'UPDATE_MEMBER_STATUS', 'SHARE_CONTRIBUTION', 'SAVINGS_WITHDRAWAL', 'APPROVE_LOAN', 'DISBURSE_LOAN',
   'RECEIVE_PO', 'POST_PAYROLL', 'POST_DEPRECIATION', 'OPEN_SHIFT', 'CLOSE_SHIFT', 'CASH_MOVEMENT', 'UPDATE_APP',
-  'RETRY_SYNC', 'UPDATE_SETTINGS', 'APPLY_INSTALLMENT', 'APPROVE_INSTALLMENT', 'RELEASE_INSTALLMENT', 'PAY_INSTALLMENT',
+  'RETRY_SYNC', 'UPDATE_SETTINGS', 'APPLY_INSTALLMENT', 'APPROVE_INSTALLMENT', 'RELEASE_INSTALLMENT', 'PAY_INSTALLMENT', 'PLACE_ORDER', 'ORDER_STATUS',
 ])
 
 const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
@@ -1023,6 +1180,8 @@ const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
   APPROVE_INSTALLMENT: 'Installment Financing',
   RELEASE_INSTALLMENT: 'Installment Financing',
   PAY_INSTALLMENT: 'Installment Financing',
+  PLACE_ORDER: 'Member Hub',
+  ORDER_STATUS: 'Online Orders',
 }
 
 export function demoReducer(state: DemoState, action: DemoAction): DemoState {
@@ -1168,3 +1327,24 @@ export const creditUsed = (state: DemoState, member: MemberRecord) => purchasesF
 export const installmentAppsFor = (state: DemoState, member: MemberRecord) => state.installmentApps.filter((a) => a.memberId === member.id)
 export const activeInstallmentBalance = (state: DemoState, member: MemberRecord) => installmentAppsFor(state, member).filter((a) => a.status === 'Active').reduce((s, a) => s + a.balance, 0)
 export const installmentItem = (state: DemoState, id: string) => state.installmentItems.find((i) => i.id === id)
+
+export const cartLines = (state: DemoState) =>
+  state.cart
+    .map((c) => {
+      const product = state.products.find((p) => p.code === c.code)
+      if (!product) return null
+      return { ...c, product, lineTotal: product.price * c.qty, memberTotal: Math.round(product.price * (1 - state.settings.posDiscount / 100) * c.qty * 100) / 100 }
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x))
+export const cartCount = (state: DemoState) => state.cart.reduce((s, c) => s + c.qty, 0)
+export const ordersFor = (state: DemoState, member: MemberRecord) => state.onlineOrders.filter((o) => o.memberId === member.id)
+export const reservedQty = (state: DemoState, code: string) =>
+  state.onlineOrders
+    .filter((o) => ['Accepted', 'Preparing', 'Ready for Pickup', 'Out for Delivery'].includes(o.status))
+    .flatMap((o) => o.items)
+    .filter((i) => i.code === code)
+    .reduce((s, i) => s + i.qty, 0)
+export const availableQty = (state: DemoState, code: string) => {
+  const p = state.products.find((x) => x.code === code)
+  return Math.max(0, (p?.stock ?? 0) - reservedQty(state, code))
+}

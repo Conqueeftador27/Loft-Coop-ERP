@@ -19,6 +19,7 @@ import {
   ScanLine,
   Settings2,
   ShieldCheck,
+  ShoppingBag,
   Store,
   Users,
   Wallet,
@@ -42,6 +43,7 @@ const ALL = ['Cashier', 'Store Supervisor', 'Store Manager']
 const STORE_NAV = [
   { label: 'Dashboard', path: '/consumer-store', icon: LayoutDashboard, roles: ALL, end: true },
   { label: 'POS', path: '/consumer-store/pos', icon: ScanLine, roles: ALL },
+  { label: 'Online Orders', path: '/consumer-store/online-orders', icon: ShoppingBag, roles: ALL },
   { label: 'Products', path: '/consumer-store/products', icon: Package, roles: ['Store Supervisor', 'Store Manager'] },
   { label: 'Sales', path: '/consumer-store/sales', icon: ReceiptText, roles: ALL },
   { label: 'Inventory', path: '/consumer-store/inventory', icon: Boxes, roles: ['Store Supervisor', 'Store Manager'] },

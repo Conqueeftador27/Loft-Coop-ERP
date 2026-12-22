@@ -283,6 +283,34 @@ try {
   i1 = store.demoReducer(i1, { type: 'RESET_DEMO_DATA', user: 'QA', scope: 'full' })
   assert(i1.installmentItems.find((x) => x.id === 'INS-003').stock === itemStock && i1.installmentApps.length === store.seedState().installmentApps.length, 'installment data resets to baseline')
 
+  // ==================== Member Hub online orders ====================
+  let h = store.seedState()
+  const hMember = h.members[0]
+  const hProduct = h.products[0]
+  const hStock = hProduct.stock
+  h = store.demoReducer(h, { type: 'CART_ADD', code: hProduct.code })
+  assert(h.cart.length === 1 && h.cart[0].qty === 1, 'adding a product fills the shared cart')
+  const order = {
+    id: 'ONL-TEST', ref: 'MH-TEST', memberId: hMember.id, memberName: hMember.name, memberNo: hMember.memberNo,
+    items: [{ code: hProduct.code, name: hProduct.name, qty: 2, price: hProduct.price, memberPrice: hProduct.price * 0.95 }],
+    subtotal: hProduct.price * 2, discount: hProduct.price * 0.1, deliveryFee: 0, total: hProduct.price * 1.9,
+    payment: 'Cash on Pickup', paymentStatus: 'Pending', fulfillment: 'Pickup', branch: 'Main Office', contact: '0917-000-0000',
+    status: 'Pending Confirmation', timeline: [{ status: 'Pending Confirmation', at: store.DEMO_NOW, by: 'Member' }], createdAt: store.DEMO_NOW,
+  }
+  h = store.demoReducer(h, { type: 'PLACE_ORDER', order })
+  assert(h.cart.length === 0, 'placing an order clears the cart')
+  assert(h.onlineOrders[0].id === 'ONL-TEST', 'order appears in the shared Consumer Store order list')
+  h = store.demoReducer(h, { type: 'ORDER_STATUS', orderId: 'ONL-TEST', status: 'Accepted', by: 'Store Supervisor' })
+  assert(h.onlineOrders[0].status === 'Accepted', 'POS can accept the online order')
+  assert(h.products.find((p) => p.code === hProduct.code).stock === hStock, 'accepting reserves stock without deducting it')
+  assert(store.reservedQty(h, hProduct.code) === 2, 'accepted order reserves the ordered quantity')
+  h = store.demoReducer(h, { type: 'ORDER_STATUS', orderId: 'ONL-TEST', status: 'Completed', by: 'Store Supervisor' })
+  assert(h.products.find((p) => p.code === hProduct.code).stock === hStock - 2, 'completing the order deducts stock')
+  assert(store.reservedQty(h, hProduct.code) === 0, 'reservation is released after completion')
+  assert(h.notifications.some((nt) => nt.memberId === hMember.id && nt.title.includes('Completed')), 'member receives the POS status update as a notification')
+  assert(!h.journal.some((j) => j.sourceRef === 'MH-TEST'), 'online orders stay simulated and do not post to the ERP ledger')
+  assert(h.onlineOrders[0].timeline.length >= 3, 'order timeline records every status change')
+
   console.log(checks.map((c) => `PASS  ${c}`).join('\n'))
   if (failures.length) {
     console.log(`\n${failures.length} FAILED:`)

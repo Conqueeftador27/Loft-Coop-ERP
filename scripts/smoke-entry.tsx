@@ -22,6 +22,9 @@ import { DemoConfiguration } from '../src/pages/DemoConfiguration'
 import { BranchDashboard, ExecutiveDashboard, FinancialDashboard, LoanPortfolioDashboard, MembershipDashboard } from '../src/pages/Dashboards'
 import { MemberDashboard, MemberLayout, MemberLogin, MemberMembership, MemberSavings, MemberShareCapital } from '../src/apps/member/MemberApp'
 import { MemberDocuments, MemberLoans, MemberNotifications, MemberPayments, MemberSettings, MemberSupport } from '../src/apps/member/MemberPages'
+import { MemberCart, MemberCheckout, MemberProduct, MemberShop } from '../src/apps/member/MemberShop'
+import { MemberAccounts, MemberCard, MemberOrderTracking, MemberOrders, MemberProfileHub } from '../src/apps/member/MemberHub'
+import { StoreOnlineOrders } from '../src/apps/store/StoreOnlineOrders'
 import { MemberInstallments } from '../src/apps/member/MemberInstallments'
 import { InstallmentFinancing } from '../src/pages/InstallmentFinancing'
 import { StoreAdmin, StoreCash, StoreDashboard, StoreInventory, StoreLayout, StoreLogin, StoreMembers, StoreProducts, StoreReports, StoreSales } from '../src/apps/store/StoreApp'
@@ -106,16 +109,20 @@ export async function run() {
     ['MemberMembership', <MemberMembership />], ['MemberShareCapital', <MemberShareCapital />], ['MemberSavings', <MemberSavings />],
     ['MemberLoans', <MemberLoans />], ['MemberPayments', <MemberPayments />], ['MemberNotifications', <MemberNotifications />], ['MemberInstallments', <MemberInstallments />],
     ['MemberDocuments', <MemberDocuments />], ['MemberSupport', <MemberSupport />], ['MemberSettings', <MemberSettings />],
+    ['MemberShop', <MemberShop />], ['MemberCart', <MemberCart />], ['MemberCheckout', <MemberCheckout />], ['MemberOrders', <MemberOrders />],
+    ['MemberAccounts', <MemberAccounts />], ['MemberCard', <MemberCard />], ['MemberProfileHub', <MemberProfileHub />],
   ] as const) {
     test(name, wrap('/member-portal', el, MEMBER_SESSION))
   }
+  test('MemberProduct', wrap('/member-portal/product/PRD-1001', <Routes><Route path="/member-portal/product/:id" element={<MemberProduct />} /></Routes>, MEMBER_SESSION))
+  test('MemberOrderTracking', wrap('/member-portal/orders/ONL-2025-0002', <Routes><Route path="/member-portal/orders/:id" element={<MemberOrderTracking />} /></Routes>, MEMBER_SESSION))
 
   // ---- Consumer Store / POS ----
   test('StoreLogin', wrap('/consumer-store/login', <StoreLogin />))
   test('StoreLayout + Dashboard', wrap('/consumer-store', <Routes><Route path="/consumer-store" element={<StoreLayout />}><Route index element={<StoreDashboard />} /></Route></Routes>, STORE_SESSION))
   for (const [name, el] of [
     ['StorePos', <StorePos />], ['StoreProducts', <StoreProducts />], ['StoreSales', <StoreSales />], ['StoreInventory', <StoreInventory />],
-    ['StoreMembers', <StoreMembers />], ['StoreCash', <StoreCash />], ['StoreReports', <StoreReports />], ['StoreAdmin', <StoreAdmin />],
+    ['StoreMembers', <StoreMembers />], ['StoreCash', <StoreCash />], ['StoreReports', <StoreReports />], ['StoreAdmin', <StoreAdmin />], ['StoreOnlineOrders', <StoreOnlineOrders />],
   ] as const) {
     test(name, wrap('/consumer-store', el, STORE_SESSION))
   }

@@ -199,6 +199,16 @@ export const PRODUCTS: Product[] = [
   { code: 'PRD-1028', name: 'Foldable Umbrella', category: 'Household', warehouse: 'Agoo Warehouse', stock: 28, reorder: 12, unit: 'pc', cost: 145, price: 185, status: 'In Stock' },
   { code: 'PRD-1029', name: 'Peanut Butter 340g', category: 'Grocery', warehouse: 'Main Warehouse', stock: 52, reorder: 20, unit: 'jar', cost: 98, price: 125, status: 'In Stock' },
   { code: 'PRD-1030', name: 'Face Towel', category: 'Household', warehouse: 'Bauang Warehouse', stock: 96, reorder: 30, unit: 'pc', cost: 38, price: 55, status: 'In Stock' },
+  { code: 'PRD-1031', name: 'Cheese Slices 200g', category: 'Dairy Products', warehouse: 'Main Warehouse', stock: 40, reorder: 15, unit: 'pack', cost: 120, price: 155, status: 'In Stock' },
+  { code: 'PRD-1032', name: 'Yogurt 500ml', category: 'Dairy Products', warehouse: 'Main Warehouse', stock: 32, reorder: 12, unit: 'bottle', cost: 85, price: 110, status: 'In Stock' },
+  { code: 'PRD-1033', name: 'Frozen Mixed Vegetables 500g', category: 'Frozen Goods', warehouse: 'Main Warehouse', stock: 46, reorder: 20, unit: 'pack', cost: 65, price: 85, status: 'In Stock' },
+  { code: 'PRD-1034', name: 'Ice Cream 1.5L', category: 'Frozen Goods', warehouse: 'Main Warehouse', stock: 22, reorder: 10, unit: 'tub', cost: 150, price: 195, status: 'In Stock' },
+  { code: 'PRD-1035', name: 'Pork Belly 1kg', category: 'Meat & Seafood', warehouse: 'Main Warehouse', stock: 18, reorder: 8, unit: 'kg', cost: 280, price: 340, status: 'In Stock' },
+  { code: 'PRD-1036', name: 'Bangus (Milkfish) 1kg', category: 'Meat & Seafood', warehouse: 'Main Warehouse', stock: 24, reorder: 10, unit: 'kg', cost: 160, price: 210, status: 'In Stock' },
+  { code: 'PRD-1037', name: 'Chicken Breast 1kg', category: 'Meat & Seafood', warehouse: 'Main Warehouse', stock: 20, reorder: 8, unit: 'kg', cost: 230, price: 285, status: 'In Stock' },
+  { code: 'PRD-1038', name: 'Carrots 1kg', category: 'Fruits & Vegetables', warehouse: 'Agoo Warehouse', stock: 35, reorder: 15, unit: 'kg', cost: 60, price: 85, status: 'In Stock' },
+  { code: 'PRD-1039', name: 'Bananas 1kg', category: 'Fruits & Vegetables', warehouse: 'Agoo Warehouse', stock: 42, reorder: 15, unit: 'kg', cost: 45, price: 65, status: 'In Stock' },
+  { code: 'PRD-1040', name: 'Apples 1kg', category: 'Fruits & Vegetables', warehouse: 'Agoo Warehouse', stock: 30, reorder: 12, unit: 'kg', cost: 110, price: 145, status: 'In Stock' },
 ]
 
 export const PURCHASE_ORDERS = [

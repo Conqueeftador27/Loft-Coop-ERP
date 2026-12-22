@@ -9,10 +9,13 @@ import { ErpLogin } from './apps/erp/ErpLogin'
 import { MobilePreview } from './apps/MobilePreview'
 import { MemberDashboard, MemberLayout, MemberLogin, MemberMembership, MemberSavings, MemberShareCapital } from './apps/member/MemberApp'
 import { MemberDocuments, MemberLoans, MemberNotifications, MemberPayments, MemberSettings, MemberSupport } from './apps/member/MemberPages'
+import { MemberCart, MemberCheckout, MemberProduct, MemberShop } from './apps/member/MemberShop'
+import { MemberAccounts, MemberCard, MemberOrderTracking, MemberOrders, MemberProfileHub } from './apps/member/MemberHub'
 import { MemberInstallments } from './apps/member/MemberInstallments'
 import { InstallmentFinancing } from './pages/InstallmentFinancing'
 import { StoreAdmin, StoreCash, StoreDashboard, StoreInventory, StoreLayout, StoreLogin, StoreMembers, StoreProducts, StoreReports, StoreSales } from './apps/store/StoreApp'
 import { StorePos } from './apps/store/StorePos'
+import { StoreOnlineOrders } from './apps/store/StoreOnlineOrders'
 import { ApprovalQueue, LoanDetail } from './pages/LoanDetail'
 import { MemberProfile } from './pages/MemberProfile'
 import { MemberTransactions } from './pages/MemberTransactions'
@@ -115,6 +118,17 @@ export default function App() {
                 <Route path="documents" element={<MemberDocuments />} />
                 <Route path="support" element={<MemberSupport />} />
                 <Route path="settings" element={<MemberSettings />} />
+                <Route path="home" element={<Navigate to="/member-portal" replace />} />
+                <Route path="shop" element={<MemberShop />} />
+                <Route path="shop/category/:category" element={<MemberShop />} />
+                <Route path="product/:id" element={<MemberProduct />} />
+                <Route path="cart" element={<MemberCart />} />
+                <Route path="checkout" element={<MemberCheckout />} />
+                <Route path="orders" element={<MemberOrders />} />
+                <Route path="orders/:id" element={<MemberOrderTracking />} />
+                <Route path="accounts" element={<MemberAccounts />} />
+                <Route path="member-card" element={<MemberCard />} />
+                <Route path="profile" element={<MemberProfileHub />} />
                 <Route path="*" element={<Navigate to="/member-portal" replace />} />
               </Route>
 
@@ -123,6 +137,7 @@ export default function App() {
               <Route path="/consumer-store" element={<StoreLayout />}>
                 <Route index element={<StoreDashboard />} />
                 <Route path="pos" element={<StorePos />} />
+                <Route path="online-orders" element={<StoreOnlineOrders />} />
                 <Route path="products" element={<StoreProducts />} />
                 <Route path="sales" element={<StoreSales />} />
                 <Route path="inventory" element={<StoreInventory />} />

@@ -211,6 +211,66 @@ export function ConnectedApplications() {
             ),
           },
           {
+            id: 'online',
+            label: 'Online Orders',
+            count: state.onlineOrders.length,
+            content: (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-[10.5px] text-amber-900">
+                  <ShieldCheck size={13} className="shrink-0" /> <span><b>SIMULATED ERP DATA.</b> Online grocery orders are shown for demonstration only – no accounting entries are posted to the ERP ledger from this view.</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
+                  {[
+                    ['Online orders', String(state.onlineOrders.length)],
+                    ['Gross online sales', peso(state.onlineOrders.reduce((s, o) => s + o.total, 0), { compact: true })],
+                    ['Paid / approved', String(state.onlineOrders.filter((o) => ['Paid', 'Approved'].includes(o.paymentStatus)).length)],
+                    ['For credit approval', String(state.onlineOrders.filter((o) => o.paymentStatus === 'For Approval').length)],
+                  ].map(([a, b]) => (
+                    <div key={a} className="card p-3"><p className="text-[9.5px] text-slate-400">{a}</p><p className="num text-[16px] font-semibold text-slate-800">{b}</p></div>
+                  ))}
+                </div>
+                <div className="grid gap-3 lg:grid-cols-2">
+                  <div className="card p-4">
+                    <h3 className="text-[11.5px] font-semibold text-slate-800">Payment summary</h3>
+                    {Object.entries(state.onlineOrders.reduce<Record<string, number>>((acc, o) => { acc[o.payment] = (acc[o.payment] ?? 0) + o.total; return acc }, {})).map(([m, v]) => (
+                      <p key={m} className="flex justify-between border-b border-slate-50 py-1 text-[10px] last:border-0"><span className="text-slate-500">{m}</span><span className="num text-slate-700">{peso(v)}</span></p>
+                    ))}
+                  </div>
+                  <div className="card p-4">
+                    <h3 className="text-[11.5px] font-semibold text-slate-800">Inventory summary</h3>
+                    <p className="flex justify-between border-b border-slate-50 py-1 text-[10px]"><span className="text-slate-500">Reserved units (accepted orders)</span><span className="num text-slate-700">{state.onlineOrders.filter((o) => ['Accepted', 'Preparing', 'Ready for Pickup', 'Out for Delivery'].includes(o.status)).flatMap((o) => o.items).reduce((s, i) => s + i.qty, 0)}</span></p>
+                    <p className="flex justify-between border-b border-slate-50 py-1 text-[10px]"><span className="text-slate-500">Low-stock products</span><span className="num text-slate-700">{state.products.filter((p) => p.stock <= p.reorder).length}</span></p>
+                    <p className="flex justify-between border-b border-slate-50 py-1 text-[10px]"><span className="text-slate-500">Deducted on completion</span><span className="num text-slate-700">{state.onlineOrders.filter((o) => o.status === 'Completed').reduce((s, o) => s + o.items.reduce((t, i) => t + i.qty, 0), 0)}</span></p>
+                  </div>
+                  <div className="card p-4">
+                    <h3 className="text-[11.5px] font-semibold text-slate-800">Branch / fulfillment sales</h3>
+                    {Object.entries(state.onlineOrders.reduce<Record<string, number>>((acc, o) => { const k = o.fulfillment === 'Pickup' ? o.branch ?? 'Pickup' : 'Home delivery'; acc[k] = (acc[k] ?? 0) + o.total; return acc }, {})).map(([b, v]) => (
+                      <p key={b} className="flex justify-between border-b border-slate-50 py-1 text-[10px] last:border-0"><span className="text-slate-500">{b}</span><span className="num text-slate-700">{peso(v)}</span></p>
+                    ))}
+                  </div>
+                  <div className="card p-4">
+                    <h3 className="text-[11.5px] font-semibold text-slate-800">Accounting posting status</h3>
+                    <p className="mt-1 flex items-center justify-between text-[10px]"><span className="text-slate-500">Posting to ERP ledger</span><Badge tone="warning">Simulated only</Badge></p>
+                    <p className="text-[9px] leading-relaxed text-slate-400">Per the demo specification, online orders do not generate actual accounting entries in the ERP. The Member Hub and Store keep their own simulated records.</p>
+                  </div>
+                </div>
+                <div className="card overflow-hidden">
+                  <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5"><p className="text-[11.5px] font-semibold text-slate-800">Online order register</p><Badge tone="neutral">{state.onlineOrders.length} orders</Badge></div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[10.5px]">
+                      <thead className="table-head"><tr><th className="px-3 py-1.5">Reference</th><th className="px-3 py-1.5">Member</th><th className="px-3 py-1.5">Items</th><th className="px-3 py-1.5">Payment</th><th className="px-3 py-1.5">Fulfillment</th><th className="px-3 py-1.5 text-right">Total</th><th className="px-3 py-1.5">Status</th></tr></thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {state.onlineOrders.map((o) => (
+                          <tr key={o.id}><td className="px-3 py-1.5 font-mono text-[9.5px] text-slate-500">{o.ref}</td><td className="px-3 py-1.5 text-slate-600">{o.memberName}</td><td className="px-3 py-1.5 text-slate-400">{o.items.length}</td><td className="px-3 py-1.5 text-slate-500">{o.payment}</td><td className="px-3 py-1.5 text-slate-500">{o.fulfillment}</td><td className="num px-3 py-1.5 text-right">{peso(o.total)}</td><td className="px-3 py-1.5"><Badge>{o.status}</Badge></td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            ),
+          },
+          {
             id: 'access',
             label: 'Access management',
             content: (
