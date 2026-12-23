@@ -121,7 +121,7 @@ export function MemberEcosystem() {
       <RoleProvider>
         <ToastProvider>
           <DemoProvider storageKey={STORAGE_KEY}>
-            <div className={`min-h-screen bg-slate-100 ${embedded ? '' : 'pt-8'}`}>
+            <div className={`min-h-screen bg-slate-100 ${embedded ? '' : 'loft-with-demo-bar pt-8'}`}>
               {!embedded && <DemoBar textScale={textScale} onCycleText={cycleText} />}
               <Routes>
                 <Route path="/" element={<Navigate to="/member-portal/login" replace />} />
