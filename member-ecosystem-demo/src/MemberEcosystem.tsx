@@ -1,4 +1,4 @@
-import { ClipboardList, Coins, FileText, HandCoins, Link2, PiggyBank, ShoppingBag, Users, ZoomIn } from 'lucide-react'
+import { ClipboardList, Coins, FileText, HandCoins, Link2, PiggyBank, ShoppingBag, Store, Users, ZoomIn } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { DemoProvider } from '../../src/store/demoStore'
