@@ -1421,10 +1421,10 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
 
 const STORAGE_KEY = 'loft-coop-demo-v5'
 
-const loadState = (): DemoState => {
+const loadState = (storageKey: string): DemoState => {
   if (typeof window === 'undefined') return seedState()
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
+    const raw = window.localStorage.getItem(storageKey)
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState
       if (parsed && Array.isArray(parsed.members) && parsed.members.length) return { ...seedState(), ...parsed }
@@ -1437,18 +1437,18 @@ const loadState = (): DemoState => {
 
 const DemoCtx = createContext<{ state: DemoState; dispatch: React.Dispatch<DemoAction> } | null>(null)
 
-export function DemoProvider({ children, initial }: { children: ReactNode; initial?: Partial<DemoState> }) {
-  const [state, dispatch] = useReducer(demoReducer, initial, (init) => ({ ...loadState(), ...init }))
+export function DemoProvider({ children, initial, storageKey = STORAGE_KEY }: { children: ReactNode; initial?: Partial<DemoState>; storageKey?: string }) {
+  const [state, dispatch] = useReducer(demoReducer, undefined, () => ({ ...loadState(storageKey), ...initial }))
   const toast = useToast()
   const stateRef = useRef(state)
   stateRef.current = state
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+      window.localStorage.setItem(storageKey, JSON.stringify(state))
     } catch {
       // storage may be unavailable (private mode / file://)
     }
-  }, [state])
+  }, [state, storageKey])
 
   // Shared inactivity monitor: the heartbeat lives in localStorage so one active
   // tab/window keeps the whole presentation session alive.

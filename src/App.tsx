@@ -48,14 +48,14 @@ function NotFound() {
   )
 }
 
-export default function App() {
+export default function App({ demoStorageKey, hashRouting }: { demoStorageKey?: string; hashRouting?: boolean } = {}) {
   // A static file opened via file:// needs hash routing; the dev/preview server uses clean URLs.
-  const Router = typeof window !== 'undefined' && window.location.protocol === 'file:' ? HashRouter : BrowserRouter
+  const Router = hashRouting || (typeof window !== 'undefined' && window.location.protocol === 'file:') ? HashRouter : BrowserRouter
   return (
     <Router>
       <RoleProvider>
         <ToastProvider>
-          <DemoProvider>
+          <DemoProvider storageKey={demoStorageKey}>
             <Routes>
               {/* LOFT COOP ERP (administration) */}
               <Route element={<AppShell />}>

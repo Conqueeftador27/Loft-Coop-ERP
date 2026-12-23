@@ -4,12 +4,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const root = process.cwd()
-const dist = path.join(root, 'dist')
+const dist = path.join(root, 'dist-standalone')
 const outDir = path.join(root, 'standalone')
 const outFile = path.join(outDir, 'index.html')
 
 if (!fs.existsSync(path.join(dist, 'index.html'))) {
-  console.error('dist/index.html not found. Run "npm run build" first.')
+  console.error('dist-standalone/index.html not found. Run "npm run build:standalone" first.')
   process.exit(1)
 }
 

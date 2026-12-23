@@ -13,7 +13,7 @@
     "check:filters": "node scripts/filter-check.mjs",
     "check:integration": "node scripts/integration-check.mjs",
     "check:nav": "node scripts/nav-check.mjs",
-    "build:standalone": "npm run build && node scripts/make-standalone.mjs"
+    "build:standalone": "tsc -b && vite build --config vite.standalone.config.ts && node scripts/make-standalone.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.94.0",

@@ -54,6 +54,11 @@ The repository includes a GitHub Actions workflow (`.github/workflows/deploy.yml
 deploys the ERP to GitHub Pages on every push to `main`. The two connected applications live under
 the same deployment at `/member-portal` and `/consumer-store`.
 
+**Isolated mobile demo:** `mobile-demo.html` is a second presentation build of the same UI running on
+its own dataset (`loft-mobile-demo-v1`, hash routing) and starting on the Member Hub. Open
+`/mobile-demo.html` while the dev server runs, or on the deployed site. It never reads or changes the
+main ERP demo data, and the primary `index.html` entry is unchanged.
+
 ### QA commands
 
 ```powershell
