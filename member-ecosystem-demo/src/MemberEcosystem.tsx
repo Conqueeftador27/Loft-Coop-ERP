@@ -24,6 +24,7 @@ import { MemberInstallments } from '../../src/apps/member/MemberInstallments'
 import { StoreAdmin, StoreCash, StoreDashboard, StoreInventory, StoreLayout, StoreLogin, StoreMembers, StoreProducts, StoreReports, StoreSales } from '../../src/apps/store/StoreApp'
 import { StorePos } from '../../src/apps/store/StorePos'
 import { StoreOnlineOrders } from '../../src/apps/store/StoreOnlineOrders'
+import { MobileAppPreview } from './MobileAppPreview'
 
 // Isolated presentation dataset – never touches the main ERP demo data.
 const STORAGE_KEY = 'loft-member-ecosystem-demo-v1'
@@ -45,6 +46,7 @@ function DemoBar() {
   const location = useLocation()
   const apps = [
     { label: 'Member App & Portal', path: '/member-portal/login', match: '/member-portal' },
+    { label: 'Mobile App', path: '/mobile-apps', match: '/mobile-apps' },
     { label: 'ERP Member Desk', path: '/member-desk', match: '/member-desk' },
     { label: 'Consumer Store / POS', path: '/consumer-store', match: '/consumer-store' },
   ]
@@ -99,6 +101,8 @@ export function MemberEcosystem() {
               <DemoBar />
               <Routes>
                 <Route path="/" element={<Navigate to="/member-portal/login" replace />} />
+
+                <Route path="/mobile-apps" element={<MobileAppPreview />} />
 
                 {/* MOBILE APP / MEMBER PORTAL */}
                 <Route path="/member-portal/login" element={<MemberLogin />} />
