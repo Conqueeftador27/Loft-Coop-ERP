@@ -164,7 +164,7 @@ export function MarketplaceHome() {
       </div>
 
       <SectionHeader title="Categories" action={<Link to="/member-portal/categories" className="text-[9.5px] font-medium text-brand-600">See all →</Link>}>
-        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5">
+        <div className="grid grid-cols-5 gap-1.5">
           {GROCERY_CATEGORIES.slice(0, 10).map((c) => (
             <Link key={c} to={`/member-portal/shop/category/${encodeURIComponent(c)}`} className="flex flex-col items-center gap-1 rounded-xl bg-white p-1.5 ring-1 ring-slate-100 hover:ring-brand-200">
               <CategoryArt category={c} className="h-9 w-9 rounded-full" />
