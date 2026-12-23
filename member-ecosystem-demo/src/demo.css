@@ -1,2 +1,12 @@
 @import "../../src/index.css";
 @source "../../src";
+
+/* The demo switcher is fixed at the top (32px). Keep the application chrome
+   below it without touching the shared components themselves. */
+header.sticky.top-0 {
+  top: 2rem !important;
+}
+
+aside.fixed.inset-y-0 {
+  top: 2rem !important;
+}

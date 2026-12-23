@@ -51,14 +51,14 @@ function DemoBar() {
     { label: 'Consumer Store / POS', path: '/consumer-store', match: '/consumer-store' },
   ]
   return (
-    <div className="flex flex-wrap items-center gap-1.5 bg-navy-950 px-3 py-1.5 text-white">
+    <div className="fixed inset-x-0 top-0 z-[60] flex h-8 items-center gap-1.5 overflow-x-auto whitespace-nowrap bg-navy-950 px-3 text-white">
       <span className="mr-1 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">LOFT Member Ecosystem</span>
       {apps.map((a) => (
         <Link key={a.path} to={a.path} className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${location.pathname.startsWith(a.match) ? 'bg-brand-600 text-white' : 'text-slate-300 hover:bg-white/10'}`}>
           {a.label}
         </Link>
       ))}
-      <span className="ml-auto rounded bg-amber-400/15 px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-amber-300">DEMO ONLY · NO BACKEND · ISOLATED DATA</span>
+      <span className="ml-auto hidden rounded bg-amber-400/15 px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-amber-300 sm:inline">DEMO ONLY · NO BACKEND · ISOLATED DATA</span>
     </div>
   )
 }
@@ -97,7 +97,7 @@ export function MemberEcosystem() {
       <RoleProvider>
         <ToastProvider>
           <DemoProvider storageKey={STORAGE_KEY}>
-            <div className="min-h-screen bg-slate-100">
+            <div className="min-h-screen bg-slate-100 pt-8">
               <DemoBar />
               <Routes>
                 <Route path="/" element={<Navigate to="/member-portal/login" replace />} />
