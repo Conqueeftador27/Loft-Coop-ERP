@@ -12,6 +12,7 @@ import { ShareCapitalLive } from '../../src/pages/ShareCapitalLive'
 import { SavingsLive } from '../../src/pages/SavingsLive'
 import { LoanApplications } from '../../src/pages/LoanApplications'
 import { InstallmentFinancing } from '../../src/pages/InstallmentFinancing'
+import { MarketplaceMerchants } from '../../src/pages/MarketplaceMerchants'
 import { ConnectedApplications } from '../../src/apps/erp/ConnectedApplications'
 import { MemberProfile } from '../../src/pages/MemberProfile'
 import { LoanDetail } from '../../src/pages/LoanDetail'
@@ -38,6 +39,7 @@ const DESK_NAV = [
   { label: 'Savings', path: '/member-desk/savings', icon: PiggyBank },
   { label: 'Loans', path: '/member-desk/loans', icon: HandCoins },
   { label: 'Installments', path: '/member-desk/installments', icon: ShoppingBag },
+  { label: 'Marketplace', path: '/member-desk/marketplace', icon: Store },
   { label: 'Connected Apps', path: '/member-desk/connected', icon: Link2 },
 ]
 
@@ -172,6 +174,7 @@ export function MemberEcosystem() {
                   <Route path="savings" element={<SavingsLive />} />
                   <Route path="loans" element={<LoanApplications />} />
                   <Route path="installments" element={<InstallmentFinancing />} />
+                  <Route path="marketplace" element={<MarketplaceMerchants />} />
                   <Route path="connected" element={<ConnectedApplications />} />
                   <Route path="member/:id" element={<MemberProfile />} />
                   <Route path="loan/:id" element={<LoanDetail />} />
@@ -181,6 +184,7 @@ export function MemberEcosystem() {
                 <Route path="/membership/transactions" element={<Navigate to="/member-desk/transactions" replace />} />
                 <Route path="/membership/applications" element={<Navigate to="/member-desk/applications" replace />} />
                 <Route path="/membership/members/:id" element={<MemberProfile />} />
+                <Route path="/procurement/marketplace" element={<Navigate to="/member-desk/marketplace" replace />} />
                 <Route path="/loans/installments" element={<Navigate to="/member-desk/installments" replace />} />
                 <Route path="/admin/connected-apps" element={<Navigate to="/member-desk/connected" replace />} />
 
