@@ -339,7 +339,7 @@ export function MemberLayout() {
       </aside>
 
       <div className={appMode ? '' : 'lg:pl-[248px]'}>
-        <header className="sticky top-0 z-20 flex h-13 items-center gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur sm:px-5">
+        <header className={`${appMode ? 'relative bg-white' : 'sticky top-0 bg-white/95 backdrop-blur'} z-20 flex h-13 items-center gap-2 border-b border-slate-200 px-3 sm:px-5`}>
           <button onClick={() => setDrawer(true)} className={`rounded-md p-1.5 text-slate-500 hover:bg-slate-100 ${appMode ? '' : 'lg:hidden'}`} aria-label="Open menu">
             <Menu size={18} />
           </button>
