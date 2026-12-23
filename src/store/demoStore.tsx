@@ -267,6 +267,7 @@ export type DemoState = {
   cartVoucher: string | null
   merchants: Merchant[]
   marketListings: MarketListing[]
+  marketCategories: string[]
 }
 
 export type DemoAction =
@@ -327,6 +328,9 @@ export type DemoAction =
   | { type: 'APPROVE_LISTING'; listingId: string; decision: 'Active' | 'Rejected'; approver: string }
   | { type: 'POST_LISTING'; sellerId: string; name: string; category: string; price: number; unit: string; stock: number; description: string }
   | { type: 'MERCHANT_STATUS'; merchantId: string; status: Merchant['status'] }
+  | { type: 'ADD_MERCHANT'; merchant: { name: string; owner: string; category: string; barangay: string; contact: string; rating?: number } }
+  | { type: 'ADD_MARKET_CATEGORY'; category: string }
+  | { type: 'REMOVE_MARKET_CATEGORY'; category: string }
   | { type: 'PLACE_ORDER'; order: OnlineOrder }
   | { type: 'ORDER_STATUS'; orderId: string; status: OrderStatus; by: string; note?: string }
   | { type: 'CLEAR_ORDERS' }
@@ -497,6 +501,7 @@ export function seedState(): DemoState {
     recentSearches: ['rice', 'coffee'],
     recentlyViewed: ['PRD-1002', 'PRD-1004'],
     cartVoucher: null,
+    marketCategories: ['Fruits & Vegetables', 'Snacks', 'Household Essentials', 'Beverages', 'Meat & Seafood', 'Personal Care', 'Dairy Products', 'Frozen Goods', 'Rice & Grains', 'Canned Goods', 'Other'],
     merchants: [
       { id: 'MER-001', name: "Aling Nena's Fresh Produce", owner: 'Nena R. Baltazar', category: 'Fruits & Vegetables', barangay: 'Brgy. Sevilla, San Fernando', contact: '0917-441-2200', rating: 4.8, joined: '2024-03-12', status: 'Active' },
       { id: 'MER-002', name: 'Bauang Homemade Delights', owner: 'Cora M. de Guzman', category: 'Snacks & Bakery', barangay: 'Bauang', contact: '0918-332-7741', rating: 4.7, joined: '2024-06-02', status: 'Active' },
@@ -733,6 +738,7 @@ const resetDemo = (state: DemoState, scope: 'full' | 'entries' | 'default', user
       cartVoucher: baseline.cartVoucher,
       merchants: baseline.merchants,
       marketListings: baseline.marketListings,
+      marketCategories: baseline.marketCategories,
     }
   }
   return { ...baseline, ...common }
@@ -1271,6 +1277,35 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
       return s
     }
 
+    case 'ADD_MERCHANT': {
+      const name = action.merchant.name.trim()
+      if (!name || state.merchants.some((m) => m.name.toLowerCase() === name.toLowerCase())) return state
+      const merchant: Merchant = {
+        id: `MER-${String(state.merchants.length + 1).padStart(3, '0')}`,
+        name,
+        owner: action.merchant.owner,
+        category: action.merchant.category,
+        barangay: action.merchant.barangay,
+        contact: action.merchant.contact,
+        rating: action.merchant.rating ?? 4.5,
+        joined: DEMO_NOW.slice(0, 10),
+        status: 'Active',
+      }
+      let s: DemoState = { ...state, merchants: [merchant, ...state.merchants] }
+      s = addSync(s, { source: 'ERP', target: 'Marketplace → Member Hub', event: `Merchant onboarded ${merchant.id} · ${merchant.name}`, records: 1 })
+      s = writeAudit(s, { user: 'Marketplace Admin', module: 'Marketplace', reference: merchant.id, previous: 'No merchant', next: `${merchant.name} · Active`, status: 'Approved' })
+      return s
+    }
+
+    case 'ADD_MARKET_CATEGORY': {
+      const category = action.category.trim()
+      if (!category || state.marketCategories.includes(category)) return state
+      return { ...state, marketCategories: [...state.marketCategories, category] }
+    }
+
+    case 'REMOVE_MARKET_CATEGORY':
+      return { ...state, marketCategories: state.marketCategories.filter((c) => c !== action.category) }
+
     case 'PLACE_ORDER': {
       const order = action.order
       let s: DemoState = { ...state, cart: [], onlineOrders: [order, ...state.onlineOrders] }
@@ -1326,7 +1361,7 @@ const MUTATING_ACTIONS = new Set<DemoAction['type']>([
   'POS_SALE', 'VOID_SALE', 'SUBMIT_LOAN', 'PAY_LOAN', 'SAVINGS_DEPOSIT', 'MEMBER_REQUEST', 'SUPPORT_TICKET',
   'ADD_MEMBER', 'UPDATE_MEMBER_STATUS', 'SHARE_CONTRIBUTION', 'SAVINGS_WITHDRAWAL', 'APPROVE_LOAN', 'DISBURSE_LOAN',
   'RECEIVE_PO', 'POST_PAYROLL', 'POST_DEPRECIATION', 'OPEN_SHIFT', 'CLOSE_SHIFT', 'CASH_MOVEMENT', 'UPDATE_APP',
-  'RETRY_SYNC', 'UPDATE_SETTINGS', 'APPLY_INSTALLMENT', 'APPROVE_INSTALLMENT', 'RELEASE_INSTALLMENT', 'PAY_INSTALLMENT', 'PLACE_ORDER', 'ORDER_STATUS', 'APPROVE_LISTING', 'POST_LISTING', 'MERCHANT_STATUS',
+  'RETRY_SYNC', 'UPDATE_SETTINGS', 'APPLY_INSTALLMENT', 'APPROVE_INSTALLMENT', 'RELEASE_INSTALLMENT', 'PAY_INSTALLMENT', 'PLACE_ORDER', 'ORDER_STATUS', 'APPROVE_LISTING', 'POST_LISTING', 'MERCHANT_STATUS', 'ADD_MERCHANT',
 ])
 
 const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
@@ -1361,6 +1396,7 @@ const ACTION_MODULE: Partial<Record<DemoAction['type'], string>> = {
   APPROVE_LISTING: 'Marketplace',
   POST_LISTING: 'Marketplace',
   MERCHANT_STATUS: 'Marketplace',
+  ADD_MERCHANT: 'Marketplace',
 }
 
 export function demoReducer(state: DemoState, action: DemoAction): DemoState {

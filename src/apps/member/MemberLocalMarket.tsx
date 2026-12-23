@@ -42,7 +42,7 @@ export function LocalMarketplace() {
     .filter((l) => l.status === 'Active' || l.status === 'Out of Stock')
     .filter((l) => cat === 'All' || l.category === cat)
     .filter((l) => !q || l.name.toLowerCase().includes(q.toLowerCase()))
-  const cats = ['All', ...Array.from(new Set(state.marketListings.map((l) => l.category)))]
+  const cats = ['All', ...state.marketCategories]
 
   if (member.status !== 'Active') {
     return (

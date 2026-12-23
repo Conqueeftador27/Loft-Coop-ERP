@@ -380,6 +380,20 @@ try {
   mkt = store.demoReducer(mkt, { type: 'APPROVE_LISTING', listingId: posted.id, decision: 'Active', approver: 'Admin' })
   assert(mkt.marketListings.find((l) => l.id === posted.id).status === 'Active', 'posted listing becomes visible after approval')
 
+  // Merchant & category management
+  let mc = store.seedState()
+  const merchantsBefore = mc.merchants.length
+  mc = store.demoReducer(mc, { type: 'ADD_MERCHANT', merchant: { name: 'QA Test Merchant', owner: 'QA Owner', category: 'Other', barangay: 'San Fernando', contact: '0917-000-0000', rating: 4.6 } })
+  assert(mc.merchants.length === merchantsBefore + 1 && mc.merchants[0].status === 'Active', 'ERP can add a merchant')
+  const dup = store.demoReducer(mc, { type: 'ADD_MERCHANT', merchant: { name: 'QA Test Merchant', owner: 'Dup', category: 'Other', barangay: 'X', contact: '1' } })
+  assert(dup.merchants.length === mc.merchants.length, 'duplicate merchant names are rejected')
+  mc = store.demoReducer(mc, { type: 'ADD_MARKET_CATEGORY', category: 'QA Category' })
+  assert(mc.marketCategories.includes('QA Category'), 'ERP can add a marketplace category')
+  mc = store.demoReducer(mc, { type: 'POST_LISTING', sellerId: mc.merchants[0].id, name: 'QA Listing', category: 'QA Category', price: 100, unit: 'pc', stock: 5, description: 'QA' })
+  assert(mc.marketListings[0].category === 'QA Category' && mc.marketListings[0].sellerId === mc.merchants[0].id, 'listing can use the new merchant and category')
+  mc = store.demoReducer(mc, { type: 'REMOVE_MARKET_CATEGORY', category: 'QA Category' })
+  assert(!mc.marketCategories.includes('QA Category'), 'ERP can remove a marketplace category')
+
   console.log(checks.map((c) => `PASS  ${c}`).join('\n'))
   if (failures.length) {
     console.log(`\n${failures.length} FAILED:`)
