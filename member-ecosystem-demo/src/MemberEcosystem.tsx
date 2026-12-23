@@ -14,6 +14,7 @@ import { LoanApplications } from '../../src/pages/LoanApplications'
 import { InstallmentFinancing } from '../../src/pages/InstallmentFinancing'
 import { MarketplaceMerchants } from '../../src/pages/MarketplaceMerchants'
 import { StockTracker } from '../../src/pages/StockTracker'
+import { LoanProductsLive } from '../../src/pages/LoanProductsLive'
 import { ConnectedApplications } from '../../src/apps/erp/ConnectedApplications'
 import { MemberProfile } from '../../src/pages/MemberProfile'
 import { LoanDetail } from '../../src/pages/LoanDetail'
@@ -39,6 +40,7 @@ const DESK_NAV = [
   { label: 'Share Capital', path: '/member-desk/shares', icon: Coins },
   { label: 'Savings', path: '/member-desk/savings', icon: PiggyBank },
   { label: 'Loans', path: '/member-desk/loans', icon: HandCoins },
+  { label: 'Loan Products', path: '/member-desk/loan-products', icon: Coins },
   { label: 'Installments', path: '/member-desk/installments', icon: ShoppingBag },
   { label: 'Marketplace', path: '/member-desk/marketplace', icon: Store },
   { label: 'Stock Tracker', path: '/member-desk/stock', icon: Boxes },
@@ -175,6 +177,7 @@ export function MemberEcosystem() {
                   <Route path="shares" element={<ShareCapitalLive />} />
                   <Route path="savings" element={<SavingsLive />} />
                   <Route path="loans" element={<LoanApplications />} />
+                  <Route path="loan-products" element={<LoanProductsLive />} />
                   <Route path="installments" element={<InstallmentFinancing />} />
                   <Route path="marketplace" element={<MarketplaceMerchants />} />
                   <Route path="stock" element={<StockTracker />} />
