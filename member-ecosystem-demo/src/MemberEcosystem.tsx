@@ -1,4 +1,5 @@
-import { ClipboardList, Coins, FileText, HandCoins, Link2, PiggyBank, ShoppingBag, Users } from 'lucide-react'
+import { ClipboardList, Coins, FileText, HandCoins, Link2, PiggyBank, ShoppingBag, Users, ZoomIn } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { DemoProvider } from '../../src/store/demoStore'
 import { RoleProvider } from '../../src/lib/role'
@@ -42,7 +43,7 @@ const DESK_NAV = [
 
 const memberDirectory = MEMBERSHIP_PAGES.find((p) => p.path === '/membership/directory')!
 
-function DemoBar() {
+function DemoBar({ textScale, onCycleText }: { textScale: number; onCycleText: () => void }) {
   const location = useLocation()
   const apps = [
     { label: 'Member App & Portal', path: '/member-portal/login', match: '/member-portal' },
@@ -58,7 +59,10 @@ function DemoBar() {
           {a.label}
         </Link>
       ))}
-      <span className="ml-auto hidden rounded bg-amber-400/15 px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-amber-300 sm:inline">DEMO ONLY · NO BACKEND · ISOLATED DATA</span>
+      <span className="hidden rounded bg-amber-400/15 px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-amber-300 sm:inline">DEMO ONLY · NO BACKEND · ISOLATED DATA</span>
+      <button onClick={onCycleText} title="Enlarge the interface for client presentations" className="ml-auto flex shrink-0 items-center gap-1 rounded bg-white/10 px-2 py-0.5 text-[9.5px] font-semibold text-white hover:bg-white/20">
+        <ZoomIn size={10} /> Text {Math.round(textScale * 100)}%
+      </button>
     </div>
   )
 }
@@ -92,13 +96,31 @@ function MemberDeskLayout() {
 }
 
 export function MemberEcosystem() {
+  const SCALES = [1, 1.1, 1.2, 1.3]
+  const [textScale, setTextScale] = useState(() => {
+    if (typeof window === 'undefined') return 1
+    const saved = Number(window.localStorage.getItem('loft-demo-text-scale'))
+    return SCALES.includes(saved) ? saved : 1
+  })
+
+  useEffect(() => {
+    document.documentElement.style.zoom = String(textScale)
+    try {
+      window.localStorage.setItem('loft-demo-text-scale', String(textScale))
+    } catch {
+      // ignore storage failures
+    }
+  }, [textScale])
+
+  const cycleText = () => setTextScale((s) => SCALES[(SCALES.indexOf(s) + 1) % SCALES.length] ?? 1)
+
   return (
     <HashRouter>
       <RoleProvider>
         <ToastProvider>
           <DemoProvider storageKey={STORAGE_KEY}>
             <div className="min-h-screen bg-slate-100 pt-8">
-              <DemoBar />
+              <DemoBar textScale={textScale} onCycleText={cycleText} />
               <Routes>
                 <Route path="/" element={<Navigate to="/member-portal/login" replace />} />
 
