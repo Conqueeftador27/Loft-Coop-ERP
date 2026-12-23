@@ -213,9 +213,9 @@ export function MemberLogin() {
     >
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-600">Member sign in</p>
-          <h2 className="mt-1 text-[19px] font-semibold tracking-tight text-slate-900">Welcome back</h2>
-          <p className="mt-0.5 text-[11.5px] text-slate-500">Use your member number and PIN to continue.</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600">Member sign in</p>
+          <h2 className="mt-1 text-[22px] font-bold tracking-tight text-slate-900">Welcome back</h2>
+          <p className="mt-0.5 text-[12.5px] text-slate-500">Use your member number and PIN to continue.</p>
         </div>
         <form
           className="space-y-3"

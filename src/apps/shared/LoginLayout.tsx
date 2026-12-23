@@ -98,13 +98,13 @@ export function LoginLayout({
 
       <div className="flex min-h-screen flex-1 flex-col">
         <header className="flex h-14 items-center justify-between gap-3 px-5">
-          <Link to="/dashboard/executive" className="flex items-center gap-2 text-[11.5px] font-medium text-slate-500 hover:text-brand-700 lg:text-slate-400">
+          <Link to="/dashboard/executive" className="flex items-center gap-2 text-[13px] font-bold text-slate-700 hover:text-brand-700 lg:text-slate-600">
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-navy-900 text-[10px] font-black text-white lg:hidden">L</span>
             LOFT COOP ERP
           </Link>
           <div className="flex items-center gap-1">
             {[{ label: 'ERP', to: '/dashboard/executive' }, { label: 'Member Portal', to: '/member-portal' }, { label: 'Store / POS', to: '/consumer-store' }].map((a) => (
-              <Link key={a.label} to={a.to} className="rounded-md px-2 py-1 text-[10.5px] font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
+              <Link key={a.label} to={a.to} className="rounded-md px-2 py-1 text-[11.5px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">
                 {a.label}
               </Link>
             ))}
@@ -134,10 +134,10 @@ export function DemoAccountCard({ title, subtitle, meta, active, onClick, tone =
     >
       <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold ${tones[tone]}`}>{title.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[11.5px] font-semibold text-slate-700">{title}</span>
-        <span className="block truncate text-[9.5px] text-slate-400">{subtitle}</span>
+        <span className="block truncate text-[12.5px] font-bold text-slate-700">{title}</span>
+        <span className="block truncate text-[10.5px] text-slate-400">{subtitle}</span>
       </span>
-      {meta && <span className="shrink-0 text-[9px] font-medium text-slate-400">{meta}</span>}
+      {meta && <span className="shrink-0 text-[9.5px] font-medium text-slate-400">{meta}</span>}
       <ArrowUpRight size={12} className="shrink-0 text-slate-300" />
     </button>
   )
