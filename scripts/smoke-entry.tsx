@@ -27,6 +27,8 @@ import { MarketplaceHome, MemberCategories, MemberVouchers } from '../src/apps/m
 import { MemberAccounts, MemberCard, MemberOrderTracking, MemberOrders, MemberProfileHub } from '../src/apps/member/MemberHub'
 import { LocalMarketplace, MarketListingDetail, MerchantStorefront } from '../src/apps/member/MemberLocalMarket'
 import { MarketplaceMerchants } from '../src/pages/MarketplaceMerchants'
+import { StockTracker } from '../src/pages/StockTracker'
+import { LoanProductsLive } from '../src/pages/LoanProductsLive'
 import { StoreOnlineOrders } from '../src/apps/store/StoreOnlineOrders'
 import { MemberInstallments } from '../src/apps/member/MemberInstallments'
 import { InstallmentFinancing } from '../src/pages/InstallmentFinancing'
@@ -120,6 +122,8 @@ export async function run() {
   test('MerchantStorefront', wrap('/member-portal/merchant/MER-001', <Routes><Route path="/member-portal/merchant/:id" element={<MerchantStorefront />} /></Routes>, MEMBER_SESSION))
   test('MarketListingDetail', wrap('/member-portal/listing/MKT-2001', <Routes><Route path="/member-portal/listing/:id" element={<MarketListingDetail />} /></Routes>, MEMBER_SESSION))
   test('MarketplaceMerchants (ERP)', wrap('/procurement/marketplace', <MarketplaceMerchants />))
+  test('StockTracker (ERP)', wrap('/inventory/stock-tracker', <StockTracker />))
+  test('LoanProductsLive (ERP)', wrap('/loans/products', <LoanProductsLive />))
   test('MemberProduct', wrap('/member-portal/product/PRD-1001', <Routes><Route path="/member-portal/product/:id" element={<MemberProduct />} /></Routes>, MEMBER_SESSION))
   test('MemberOrderTracking', wrap('/member-portal/orders/ONL-2025-0002', <Routes><Route path="/member-portal/orders/:id" element={<MemberOrderTracking />} /></Routes>, MEMBER_SESSION))
 

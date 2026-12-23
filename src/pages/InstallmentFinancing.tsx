@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, ClipboardCheck, CreditCard, PackageCheck, Store, Wallet } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ClipboardCheck, CreditCard, PackageCheck, Plus, Store, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DataTable } from '../components/DataTable'
@@ -6,7 +6,7 @@ import { PageHeader } from '../components/ModulePage'
 import { Badge, Button, Field, KpiCard, Modal, Progress, Tabs, useToast } from '../components/ui'
 import { peso, shortDate } from '../lib/format'
 import { installmentItem, useDemo } from '../store/demoStore'
-import type { InstallmentApplication } from '../store/demoStore'
+import type { InstallmentApplication, InstallmentItem } from '../store/demoStore'
 
 type Flow = { app: InstallmentApplication; kind: 'approve' | 'reject' | 'release' | 'pay' }
 
@@ -16,6 +16,13 @@ export function InstallmentFinancing() {
   const navigate = useNavigate()
   const [flow, setFlow] = useState<Flow | null>(null)
   const [payAmount, setPayAmount] = useState('')
+  const [itemOpen, setItemOpen] = useState(false)
+  const [iName, setIName] = useState('')
+  const [iBrand, setIBrand] = useState('')
+  const [iCategory, setICategory] = useState<InstallmentItem['category']>('Appliances')
+  const [iPrice, setIPrice] = useState('')
+  const [iTerm, setITerm] = useState('12')
+  const [iStock, setIStock] = useState('5')
 
   const apps = state.installmentApps
   const pending = apps.filter((a) => a.status === 'Submitted')
@@ -52,7 +59,7 @@ export function InstallmentFinancing() {
         description="In-house installment purchases (appliances, electronics, motorcycles, gadgets) for members, from application to contract and collection."
         badge={<Badge tone="positive" dot>Shared with Member Portal</Badge>}
         meta={<><span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-500">Loan Management</span><span>·</span><span>Main Office, San Fernando City</span><span>·</span><span>{apps.length} applications</span></>}
-        actions={<Button size="sm" variant="primary" icon={<Store size={13} />} onClick={() => navigate('/member-portal')}>Open Member Portal</Button>}
+        actions={<><Button size="sm" icon={<Plus size={13} />} onClick={() => setItemOpen(true)}>Add Item</Button><Button size="sm" variant="primary" icon={<Store size={13} />} onClick={() => navigate('/member-portal')}>Open Member Portal</Button></>}
       />
 
       <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5">
@@ -191,6 +198,25 @@ export function InstallmentFinancing() {
             {flow.kind === 'reject' && <p className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[10px] text-rose-700">The member will see the rejected status in the Member Portal.</p>}
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={itemOpen}
+        onClose={() => setItemOpen(false)}
+        title="Add installment item"
+        description="New catalog items become available in the Member Hub Installment Shop."
+        size="md"
+        footer={<><Button onClick={() => setItemOpen(false)}>Cancel</Button><Button variant="primary" onClick={() => { if (!iName.trim() || (Number(iPrice) || 0) <= 0) { toast({ tone: 'error', title: 'Complete the item', message: 'Name and cash price are required.' }); return } dispatch({ type: 'ADD_INSTALLMENT_ITEM', item: { name: iName, brand: iBrand || 'Loft Select', category: iCategory, cashPrice: Number(iPrice) || 0, downPaymentPct: 20, rate: 12, maxTerm: Number(iTerm) || 12, stock: Number(iStock) || 0, warehouse: 'Main Warehouse', specs: 'Added from the ERP demo', status: 'Available' } }); toast({ tone: 'success', title: 'Item added', message: 'Visible in the Member Hub installment shop (demo).' }); setItemOpen(false); setIName(''); setIPrice('') }}>Add item</Button></>}
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2"><Field label="Item name" required><input className="field-input" value={iName} onChange={(e) => setIName(e.target.value)} placeholder="e.g. Air Conditioner 1HP" /></Field></div>
+          <Field label="Brand"><input className="field-input" value={iBrand} onChange={(e) => setIBrand(e.target.value)} placeholder="e.g. Carrier" /></Field>
+          <Field label="Category"><select className="field-input" value={iCategory} onChange={(e) => setICategory(e.target.value as InstallmentItem['category'])}>{['Appliances', 'Electronics', 'Motorcycles', 'Gadgets', 'Furniture'].map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Cash price (₱)" required><input className="field-input num" value={iPrice} onChange={(e) => setIPrice(e.target.value)} /></Field>
+          <Field label="Maximum term (months)"><select className="field-input" value={iTerm} onChange={(e) => setITerm(e.target.value)}>{[6, 12, 18, 24, 36].map((t) => <option key={t}>{t}</option>)}</select></Field>
+          <Field label="Stock quantity"><input className="field-input num" value={iStock} onChange={(e) => setIStock(e.target.value)} /></Field>
+        </div>
+        <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-800">DEMO: 20% down payment and 12% interest are applied by default. No real unit is released.</p>
       </Modal>
     </div>
   )

@@ -4,7 +4,7 @@
 
 import type { ReactNode } from 'react'
 import { createContext, useContext, useEffect, useReducer, useRef } from 'react'
-import { LOANS, MEMBERS, PRODUCTS, SAVINGS, SHARE_ACCOUNTS } from '../data/demo'
+import { LOANS, LOAN_PRODUCTS, MEMBERS, PRODUCTS, SAVINGS, SHARE_ACCOUNTS } from '../data/demo'
 import type { Loan, Member, Product, SavingsAccount } from '../data/demo'
 import { useToast } from '../components/ui'
 
@@ -151,6 +151,8 @@ export type OnlineOrder = {
   sellerName?: string
 }
 
+export type LoanProduct = { code: string; name: string; rate: number; term: number; min: number; max: number; status: string; count: number; portfolio: number }
+
 export type Merchant = {
   id: string
   name: string
@@ -268,6 +270,7 @@ export type DemoState = {
   merchants: Merchant[]
   marketListings: MarketListing[]
   marketCategories: string[]
+  loanProducts: LoanProduct[]
 }
 
 export type DemoAction =
@@ -331,6 +334,11 @@ export type DemoAction =
   | { type: 'ADD_MERCHANT'; merchant: { name: string; owner: string; category: string; barangay: string; contact: string; rating?: number } }
   | { type: 'ADD_MARKET_CATEGORY'; category: string }
   | { type: 'REMOVE_MARKET_CATEGORY'; category: string }
+  | { type: 'ADJUST_STOCK'; source: 'coop' | 'market'; code: string; qty: number; reason: string }
+  | { type: 'ADD_LOAN_PRODUCT'; product: { name: string; rate: number; term: number; min: number; max: number } }
+  | { type: 'UPDATE_LOAN_PRODUCT'; code: string; patch: Partial<LoanProduct> }
+  | { type: 'ADD_INSTALLMENT_ITEM'; item: Omit<InstallmentItem, 'id'> }
+  | { type: 'UPDATE_INSTALLMENT_ITEM'; id: string; patch: Partial<InstallmentItem> }
   | { type: 'PLACE_ORDER'; order: OnlineOrder }
   | { type: 'ORDER_STATUS'; orderId: string; status: OrderStatus; by: string; note?: string }
   | { type: 'CLEAR_ORDERS' }
@@ -502,6 +510,7 @@ export function seedState(): DemoState {
     recentlyViewed: ['PRD-1002', 'PRD-1004'],
     cartVoucher: null,
     marketCategories: ['Fruits & Vegetables', 'Snacks', 'Household Essentials', 'Beverages', 'Meat & Seafood', 'Personal Care', 'Dairy Products', 'Frozen Goods', 'Rice & Grains', 'Canned Goods', 'Other'],
+    loanProducts: LOAN_PRODUCTS.map((p) => ({ ...p })),
     merchants: [
       { id: 'MER-001', name: "Aling Nena's Fresh Produce", owner: 'Nena R. Baltazar', category: 'Fruits & Vegetables', barangay: 'Brgy. Sevilla, San Fernando', contact: '0917-441-2200', rating: 4.8, joined: '2024-03-12', status: 'Active' },
       { id: 'MER-002', name: 'Bauang Homemade Delights', owner: 'Cora M. de Guzman', category: 'Snacks & Bakery', barangay: 'Bauang', contact: '0918-332-7741', rating: 4.7, joined: '2024-06-02', status: 'Active' },
@@ -1305,6 +1314,48 @@ function baseReducer(state: DemoState, action: DemoAction): DemoState {
 
     case 'REMOVE_MARKET_CATEGORY':
       return { ...state, marketCategories: state.marketCategories.filter((c) => c !== action.category) }
+
+    case 'ADJUST_STOCK': {
+      if (action.source === 'coop') {
+        const p = state.products.find((x) => x.code === action.code)
+        if (!p) return state
+        const next = { ...p, stock: Math.max(0, p.stock + action.qty) }
+        let s: DemoState = {
+          ...state,
+          products: state.products.map((x) => (x.code === p.code ? { ...next, status: productStatus(next) } : x)),
+          movements: [{ id: `ADJ-${state.movements.length + 1}`, date: DEMO_NOW.slice(0, 10), code: p.code, name: p.name, type: 'Adjustment', qty: action.qty, reference: `ADJ-${action.reason}`, user: 'Inventory Officer' }, ...state.movements],
+        }
+        s = addSync(s, { source: 'ERP', target: 'Inventory → Accounting', event: `Stock adjustment ${p.code} ${action.qty > 0 ? '+' : ''}${action.qty}`, records: 1 })
+        return writeAudit(s, { user: 'Inventory Officer', module: 'Inventory', reference: p.code, previous: `${p.stock} ${p.unit}`, next: `${next.stock} ${p.unit}`, status: 'Adjusted' })
+      }
+      const l = state.marketListings.find((x) => x.id === action.code)
+      if (!l) return state
+      const stock = Math.max(0, l.stock + action.qty)
+      let s: DemoState = { ...state, marketListings: state.marketListings.map((x) => (x.id === l.id ? { ...x, stock, status: stock === 0 ? 'Out of Stock' : x.status === 'Out of Stock' ? 'Active' : x.status } : x)) }
+      s = addSync(s, { source: 'ERP', target: 'Marketplace → Member Hub', event: `Listing stock ${l.id} ${action.qty > 0 ? '+' : ''}${action.qty}`, records: 1 })
+      return writeAudit(s, { user: 'Marketplace Admin', module: 'Marketplace', reference: l.id, previous: `${l.stock}`, next: `${stock}`, status: 'Adjusted' })
+    }
+
+    case 'ADD_LOAN_PRODUCT': {
+      const code = `LP-${String(state.loanProducts.length + 1).padStart(3, '0')}`
+      const product: LoanProduct = { code, name: action.product.name, rate: action.product.rate, term: action.product.term, min: action.product.min, max: action.product.max, status: 'Active', count: 0, portfolio: 0 }
+      let s: DemoState = { ...state, loanProducts: [product, ...state.loanProducts] }
+      s = addSync(s, { source: 'ERP', target: 'Loan Management → Member Portal', event: `Loan product created ${product.name}`, records: 1 })
+      return writeAudit(s, { user: 'Loan Officer', module: 'Loan Management', reference: code, previous: 'No product', next: `${product.name} · ${product.rate}%`, status: 'Approved' })
+    }
+
+    case 'UPDATE_LOAN_PRODUCT':
+      return { ...state, loanProducts: state.loanProducts.map((p) => (p.code === action.code ? { ...p, ...action.patch } : p)) }
+
+    case 'ADD_INSTALLMENT_ITEM': {
+      const item: InstallmentItem = { ...action.item, id: `INS-${String(state.installmentItems.length + 1).padStart(3, '0')}`, status: action.item.stock > 0 ? 'Available' : 'Out of Stock' }
+      let s: DemoState = { ...state, installmentItems: [item, ...state.installmentItems] }
+      s = addSync(s, { source: 'ERP', target: 'Installment Financing → Member Portal', event: `Installment item added ${item.name}`, records: 1 })
+      return writeAudit(s, { user: 'Loan Officer', module: 'Installment Financing', reference: item.id, previous: 'No item', next: `${item.name} · ${item.cashPrice}`, status: 'Approved' })
+    }
+
+    case 'UPDATE_INSTALLMENT_ITEM':
+      return { ...state, installmentItems: state.installmentItems.map((i) => (i.id === action.id ? { ...i, ...action.patch } : i)) }
 
     case 'PLACE_ORDER': {
       const order = action.order

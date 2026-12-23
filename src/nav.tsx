@@ -229,6 +229,7 @@ export const NAV_GROUPS: NavGroup[] = [
     roles: ['super-admin', 'gm', 'inventory'],
     items: [
       { label: 'Inventory Dashboard', path: '/inventory' },
+      { label: 'Stock Tracker', path: '/inventory/stock-tracker' },
       { label: 'Product Catalog', path: '/inventory/products' },
       { label: 'Product Categories', path: '/inventory/categories' },
       { label: 'Warehouse Management', path: '/inventory/warehouses' },

@@ -27,6 +27,8 @@ import { ShareCapitalLive } from './pages/ShareCapitalLive'
 import { SavingsLive } from './pages/SavingsLive'
 import { LoanPaymentsLive } from './pages/LoanPaymentsLive'
 import { MarketplaceMerchants } from './pages/MarketplaceMerchants'
+import { StockTracker } from './pages/StockTracker'
+import { LoanProductsLive } from './pages/LoanProductsLive'
 import { AccountingJournal } from './pages/AccountingJournal'
 import { IntegrationMonitor } from './pages/IntegrationMonitor'
 import { RolesPermissions } from './pages/RolesPermissions'
@@ -91,6 +93,8 @@ export default function App({ demoStorageKey, hashRouting }: { demoStorageKey?: 
                 <Route path="/savings/transactions" element={<SavingsLive />} />
                 <Route path="/savings/withdrawals" element={<SavingsLive />} />
                 <Route path="/procurement/marketplace" element={<MarketplaceMerchants />} />
+                <Route path="/inventory/stock-tracker" element={<StockTracker />} />
+                <Route path="/loans/products" element={<LoanProductsLive />} />
                 <Route path="/loans/installments" element={<InstallmentFinancing />} />
                 <Route path="/loans/approvals" element={<ApprovalQueue />} />
                 <Route path="/pos/terminal" element={<PosTerminal />} />

@@ -1,4 +1,4 @@
-import { ClipboardList, Coins, FileText, HandCoins, Link2, PiggyBank, ShoppingBag, Store, Users, ZoomIn } from 'lucide-react'
+import { ClipboardList, Coins, FileText, HandCoins, Link2, PiggyBank, ShoppingBag, Store, Users, ZoomIn, Boxes } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { DemoProvider } from '../../src/store/demoStore'
@@ -13,6 +13,7 @@ import { SavingsLive } from '../../src/pages/SavingsLive'
 import { LoanApplications } from '../../src/pages/LoanApplications'
 import { InstallmentFinancing } from '../../src/pages/InstallmentFinancing'
 import { MarketplaceMerchants } from '../../src/pages/MarketplaceMerchants'
+import { StockTracker } from '../../src/pages/StockTracker'
 import { ConnectedApplications } from '../../src/apps/erp/ConnectedApplications'
 import { MemberProfile } from '../../src/pages/MemberProfile'
 import { LoanDetail } from '../../src/pages/LoanDetail'
@@ -40,6 +41,7 @@ const DESK_NAV = [
   { label: 'Loans', path: '/member-desk/loans', icon: HandCoins },
   { label: 'Installments', path: '/member-desk/installments', icon: ShoppingBag },
   { label: 'Marketplace', path: '/member-desk/marketplace', icon: Store },
+  { label: 'Stock Tracker', path: '/member-desk/stock', icon: Boxes },
   { label: 'Connected Apps', path: '/member-desk/connected', icon: Link2 },
 ]
 
@@ -175,6 +177,7 @@ export function MemberEcosystem() {
                   <Route path="loans" element={<LoanApplications />} />
                   <Route path="installments" element={<InstallmentFinancing />} />
                   <Route path="marketplace" element={<MarketplaceMerchants />} />
+                  <Route path="stock" element={<StockTracker />} />
                   <Route path="connected" element={<ConnectedApplications />} />
                   <Route path="member/:id" element={<MemberProfile />} />
                   <Route path="loan/:id" element={<LoanDetail />} />
