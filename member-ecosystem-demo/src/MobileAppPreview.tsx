@@ -13,6 +13,19 @@ export function MobileAppPreview() {
   const [device, setDevice] = useState<'phone' | 'tablet'>('phone')
   const active = APPS.find((a) => a.id === app)!
   const src = `${documentBase()}${active.hash}`
+  const embedded = typeof window !== 'undefined' && window.self !== window.top
+
+  if (embedded) {
+    return (
+      <div className="p-6">
+        <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center">
+          <Smartphone size={24} className="mx-auto text-brand-600" />
+          <p className="mt-2 text-[13px] font-semibold text-slate-800">Mobile preview opened inside another preview</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">Use the app switcher in the outer demo bar to choose an application. Nested previews are disabled to avoid recursion.</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-[calc(100vh-34px)] bg-slate-100">

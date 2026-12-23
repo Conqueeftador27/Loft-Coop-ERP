@@ -97,6 +97,7 @@ function MemberDeskLayout() {
 
 export function MemberEcosystem() {
   const SCALES = [1, 1.1, 1.2, 1.3]
+  const [embedded] = useState(() => typeof window !== 'undefined' && window.self !== window.top)
   const [textScale, setTextScale] = useState(() => {
     if (typeof window === 'undefined') return 1
     const saved = Number(window.localStorage.getItem('loft-demo-text-scale'))
@@ -104,13 +105,14 @@ export function MemberEcosystem() {
   })
 
   useEffect(() => {
+    if (embedded) return
     document.documentElement.style.zoom = String(textScale)
     try {
       window.localStorage.setItem('loft-demo-text-scale', String(textScale))
     } catch {
       // ignore storage failures
     }
-  }, [textScale])
+  }, [textScale, embedded])
 
   const cycleText = () => setTextScale((s) => SCALES[(SCALES.indexOf(s) + 1) % SCALES.length] ?? 1)
 
@@ -119,8 +121,8 @@ export function MemberEcosystem() {
       <RoleProvider>
         <ToastProvider>
           <DemoProvider storageKey={STORAGE_KEY}>
-            <div className="min-h-screen bg-slate-100 pt-8">
-              <DemoBar textScale={textScale} onCycleText={cycleText} />
+            <div className={`min-h-screen bg-slate-100 ${embedded ? '' : 'pt-8'}`}>
+              {!embedded && <DemoBar textScale={textScale} onCycleText={cycleText} />}
               <Routes>
                 <Route path="/" element={<Navigate to="/member-portal/login" replace />} />
 
