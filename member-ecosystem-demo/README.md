@@ -46,6 +46,18 @@ cd member-ecosystem-demo
 The static output goes to `member-ecosystem-demo/dist` and can be deployed under any
 subpath (`base: './'`) or its own domain.
 
+## Single-file build (double-clickable)
+
+```powershell
+cd member-ecosystem-demo
+..\node_modules\.bin\vite.cmd build
+node scripts\make-standalone.mjs
+```
+
+This writes `standalone/index.html` – one self-contained file with the CSS and JavaScript
+inlined and no external references. Open it directly in a browser (hash routing means it
+works from `file://`).
+
 ## Demo logins
 
 - **Member Portal:** member `10001` (Maria Elena B. Dela Cruz), `10002`, `10003` – PIN `demo1234`
