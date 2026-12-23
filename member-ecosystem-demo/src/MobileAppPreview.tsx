@@ -52,9 +52,11 @@ export function MobileAppPreview() {
 
         <div className="flex justify-center">
           {device === 'phone' ? (
-            <div className="relative rounded-[44px] border-[10px] border-slate-900 bg-slate-900 shadow-2xl">
-              <div className="absolute left-1/2 top-2 z-10 h-5 w-28 -translate-x-1/2 rounded-full bg-slate-900" />
-              <iframe src={src} title={`${active.label} phone preview`} className="block rounded-[34px] bg-white" style={{ width: 390, height: 780 }} />
+            <div className="relative overflow-hidden rounded-[44px] border-[10px] border-slate-900 bg-slate-900 shadow-2xl">
+              <div className="flex h-8 items-center justify-center">
+                <div className="h-4 w-24 rounded-full bg-slate-800 ring-1 ring-inset ring-white/5" />
+              </div>
+              <iframe src={src} title={`${active.label} phone preview`} className="block rounded-b-[30px] bg-white" style={{ width: 390, height: 772 }} />
             </div>
           ) : (
             <div className="w-full max-w-[1050px] rounded-[28px] border-[12px] border-slate-900 bg-slate-900 shadow-2xl">
