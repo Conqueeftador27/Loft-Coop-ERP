@@ -35,7 +35,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ANNOUNCEMENTS } from '../../data/demo'
 import { peso, shortDate } from '../../lib/format'
 import {
@@ -296,7 +296,11 @@ function MemberNavList({ onNavigate, unread }: { onNavigate?: () => void; unread
 export function MemberLayout() {
   const { state, dispatch } = useDemo()
   const navigate = useNavigate()
+  const location = useLocation()
   const member = memberById(state, state.memberSessionId)
+  // Inside a device preview (or with ?app=1) always present the app layout.
+  const embedded = typeof window !== 'undefined' && window.self !== window.top
+  const appMode = embedded || new URLSearchParams(location.search).get('app') === '1'
   const [drawer, setDrawer] = useState(false)
   const [installHelp, setInstallHelp] = useState(false)
   const { canInstall, installed, install, online } = usePwaInstall()
@@ -310,7 +314,7 @@ export function MemberLayout() {
 
   return (
     <div className="min-h-screen bg-[#f6f8fc]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-slate-200 bg-white lg:flex">
+      <aside className={`fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-slate-200 bg-white ${appMode ? '' : 'lg:flex'}`}>
         <div className="flex items-center gap-2.5 px-4 py-4">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-navy-800 text-[13px] font-black text-white">L</span>
           <div>
@@ -334,12 +338,12 @@ export function MemberLayout() {
         </div>
       </aside>
 
-      <div className="lg:pl-[248px]">
+      <div className={appMode ? '' : 'lg:pl-[248px]'}>
         <header className="sticky top-0 z-20 flex h-13 items-center gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur sm:px-5">
-          <button onClick={() => setDrawer(true)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden" aria-label="Open menu">
+          <button onClick={() => setDrawer(true)} className={`rounded-md p-1.5 text-slate-500 hover:bg-slate-100 ${appMode ? '' : 'lg:hidden'}`} aria-label="Open menu">
             <Menu size={18} />
           </button>
-          <div className="flex items-center gap-1.5 lg:hidden">
+          <div className={`flex items-center gap-1.5 ${appMode ? '' : 'lg:hidden'}`}>
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-brand-500 to-navy-800 text-[10px] font-black text-white">L</span>
             <span className="text-[11.5px] font-bold text-navy-900">LOFT MEMBER</span>
           </div>
@@ -366,14 +370,14 @@ export function MemberLayout() {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-[1180px] px-3 pb-24 pt-4 sm:px-5 lg:pb-6">
+        <main className={`mx-auto w-full max-w-[1180px] px-3 pb-24 pt-4 sm:px-5 ${appMode ? '' : 'lg:pb-6'}`}>
           <Outlet />
         </main>
       </div>
 
       {/* Mobile drawer */}
       {drawer && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className={`fixed inset-0 z-50 ${appMode ? '' : 'lg:hidden'}`}>
           <div className="absolute inset-0 bg-navy-950/50" onClick={() => setDrawer(false)} />
           <div className="absolute inset-y-0 left-0 flex w-[280px] flex-col bg-white shadow-pop">
             <div className="flex items-center justify-between px-4 py-4">
@@ -393,7 +397,7 @@ export function MemberLayout() {
       )}
 
       {/* Mobile bottom bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav className={`fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur ${appMode ? '' : 'lg:hidden'}`}>
         {[
           { label: 'Home', path: '/member-portal/shop', icon: LayoutDashboard },
           { label: 'Categories', path: '/member-portal/categories', icon: Package },
